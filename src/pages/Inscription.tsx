@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { useT } from '../lib/i18n';
 import { Bouton, Champ, Message } from '../composants';
 import { PanneauAuth } from './Connexion';
 
 export default function Inscription() {
   const { inscription, utilisateur } = useAuth();
+  const t = useT();
   const navigate = useNavigate();
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
@@ -20,11 +22,11 @@ export default function Inscription() {
     e.preventDefault();
     setErreur('');
     if (password.length < 8) {
-      setErreur('Le mot de passe doit contenir au moins 8 caractères.');
+      setErreur(t('auth.erreurMdpCourt'));
       return;
     }
     if (password !== confirmation) {
-      setErreur('Les deux mots de passe ne correspondent pas.');
+      setErreur(t('auth.erreurMdpDifferents'));
       return;
     }
     setEnCours(true);
@@ -34,7 +36,7 @@ export default function Inscription() {
         replace: true,
       });
     } catch (err) {
-      setErreur((err as Error).message || 'Inscription impossible.');
+      setErreur((err as Error).message || t('auth.erreurInscription'));
     } finally {
       setEnCours(false);
     }
@@ -43,37 +45,37 @@ export default function Inscription() {
   return (
     <div className="page-auth">
       <PanneauAuth
-        titre="Prépare tes fichiers sans effort."
-        texte="Crée ton compte gratuit et retrouve tous les outils Fayl sur ton téléphone et ton ordinateur."
+        titre={t('auth.titreInscription')}
+        texte={t('auth.texteInscription')}
       />
       <div className="auth-zone">
         <form className="auth-formulaire" onSubmit={soumettre}>
-          <h1>Créer mon compte</h1>
-          <p className="mene">Gratuit, sans publicité. Quelques secondes suffisent.</p>
+          <h1>{t('auth.inscription')}</h1>
+          <p className="mene">{t('auth.meneInscription')}</p>
           {erreur && <Message type="erreur">{erreur}</Message>}
-          <Champ etiquette="Nom complet">
+          <Champ etiquette={t('auth.nomComplet')}>
             <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex. Christ G. Mayala" required autoComplete="name" />
           </Champ>
-          <Champ etiquette="Email">
+          <Champ etiquette={t('auth.email')}>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.com" required autoComplete="email" />
           </Champ>
           <div className="grille-2">
-            <Champ etiquette="Mot de passe" aide="8 caractères minimum">
+            <Champ etiquette={t('auth.motDePasse')} aide={t('auth.minCaracteres')}>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required autoComplete="new-password" />
             </Champ>
-            <Champ etiquette="Confirmer">
+            <Champ etiquette={t('auth.confirmer')}>
               <input type="password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="••••••••" required autoComplete="new-password" />
             </Champ>
           </div>
           <Bouton type="submit" disabled={enCours} style={{ width: '100%' }}>
-            {enCours ? 'Création…' : 'Créer mon compte'}
+            {enCours ? t('auth.creationEnCours') : t('auth.creerCompte')}
           </Bouton>
           <p className="auth-pied">
-            Déjà inscrit ? <Link to="/connexion">Se connecter</Link>
+            {t('auth.dejaInscrit')} <Link to="/connexion">{t('auth.connexion')}</Link>
           </p>
           <p className="auth-pied">
-            En créant un compte, tu acceptes nos <Link to="/legal/mentions-legales">mentions légales</Link> et notre{' '}
-            <Link to="/legal/confidentialite">politique de confidentialité</Link>.
+            {t('auth.accepterConditions')} <Link to="/legal/mentions-legales">{t('auth.mentionsLegales')}</Link> et notre{' '}
+            <Link to="/legal/confidentialite">{t('auth.politiqueConfidentialite')}</Link>.
           </p>
         </form>
       </div>

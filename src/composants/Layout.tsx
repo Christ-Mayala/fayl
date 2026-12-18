@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useT, useI18n } from '../lib/i18n';
 import { utiliserInstallation } from '../lib/pwa';
 import { apiRenvoyerVerification } from '../lib/api';
 import { Message } from '.';
@@ -35,45 +36,67 @@ import { appliquerPreferences, lirePreferences, usePreferences } from '../lib/pr
 
 type Lien = { to: string; icone: LucideIcon; libelle: string; fin?: boolean };
 
-const LIENS: { groupe: string; liens: Lien[] }[] = [
+function creerLiens(t: (k: string) => string): { groupe: string; liens: Lien[] }[] {
+  return [
   {
-    groupe: 'Espace',
+    groupe: t('nav.groupeEspace'),
     liens: [
-      { to: '/app', icone: LayoutDashboard, libelle: 'Tableau de bord', fin: true },
-      { to: '/app/pipelines', icone: Zap, libelle: 'Pipelines' },
+      { to: '/app', icone: LayoutDashboard, libelle: t('nav.tableauDeBord'), fin: true },
+      { to: '/app/pipelines', icone: Zap, libelle: t('nav.pipelines') },
     ],
   },
   {
-    groupe: 'Préparer',
+    groupe: t('nav.groupePreparer'),
     liens: [
-      { to: '/app/images', icone: Images, libelle: 'Images' },
-      { to: '/app/pdf', icone: FileText, libelle: 'PDF' },
-      { to: '/app/scanner', icone: ScanText, libelle: 'Scanner et OCR' },
-      { to: '/app/identite', icone: Contact, libelle: 'Photo d’identité' },
-      { to: '/app/floutage', icone: EyeOff, libelle: 'Floutage et métadonnées' },
+      { to: '/app/images', icone: Images, libelle: t('nav.images') },
+      { to: '/app/pdf', icone: FileText, libelle: t('nav.pdf') },
+      { to: '/app/scanner', icone: ScanText, libelle: t('nav.scanner') },
+      { to: '/app/identite', icone: Contact, libelle: t('nav.identite') },
+      { to: '/app/floutage', icone: EyeOff, libelle: t('nav.floutage') },
     ],
   },
   {
-    groupe: 'Consulter et convertir',
+    groupe: t('nav.groupeConsulter'),
     liens: [
-      { to: '/app/lecture', icone: BookOpen, libelle: 'Lecture' },
-      { to: '/app/donnees', icone: Table2, libelle: 'Données' },
-      { to: '/app/audio', icone: Music2, libelle: 'Audio' },
-      { to: '/app/video', icone: Video, libelle: 'Vidéo' },
-      { to: '/app/cv', icone: FilePen, libelle: 'CV' },
-      { to: '/app/office', icone: Building2, libelle: 'Documents Office' },
+      { to: '/app/lecture', icone: BookOpen, libelle: t('nav.lecture') },
+      { to: '/app/donnees', icone: Table2, libelle: t('nav.donnees') },
+      { to: '/app/audio', icone: Music2, libelle: t('nav.audio') },
+      { to: '/app/video', icone: Video, libelle: t('nav.video') },
+      { to: '/app/cv', icone: FilePen, libelle: t('nav.cv') },
+      { to: '/app/office', icone: Building2, libelle: t('nav.office') },
     ],
   },
   {
-    groupe: 'Mon compte',
+    groupe: t('nav.groupeCompte'),
     liens: [
-      { to: '/app/historique', icone: History, libelle: 'Historique' },
-      { to: '/app/preferences', icone: Settings, libelle: 'Préférences' },
-      { to: '/app/installer', icone: Smartphone, libelle: 'Installer l’app' },
-      { to: '/app/aide', icone: HelpCircle, libelle: 'Aide' },
+      { to: '/app/historique', icone: History, libelle: t('nav.historique') },
+      { to: '/app/preferences', icone: Settings, libelle: t('nav.preferences') },
+      { to: '/app/installer', icone: Smartphone, libelle: t('nav.installer') },
+      { to: '/app/aide', icone: HelpCircle, libelle: t('nav.aide') },
     ],
   },
-];
+  ];
+}
+
+const TITRES_KEYS: Record<string, string> = {
+  '/app': 'nav.tableauDeBord',
+  '/app/images': 'nav.images',
+  '/app/pdf': 'nav.pdf',
+  '/app/lecture': 'nav.lecture',
+  '/app/cv': 'nav.cv',
+  '/app/donnees': 'nav.donnees',
+  '/app/office': 'nav.office',
+  '/app/scanner': 'nav.scanner',
+  '/app/audio': 'nav.audio',
+  '/app/video': 'nav.video',
+  '/app/identite': 'nav.identite',
+  '/app/floutage': 'nav.floutage',
+  '/app/pipelines': 'nav.pipelines',
+  '/app/historique': 'nav.historique',
+  '/app/preferences': 'nav.preferences',
+  '/app/installer': 'nav.installer',
+  '/app/aide': 'nav.aide',
+};
 
 const TITRES: Record<string, string> = {
   '/app': 'Tableau de bord',
@@ -96,6 +119,9 @@ const TITRES: Record<string, string> = {
 };
 
 export function LayoutApp({ children }: { children: ReactNode }) {
+  const t = useT();
+  const { langue, setLangue } = useI18n();
+  const LIENS = creerLiens(t);
   const { utilisateur, deconnexion } = useAuth();
   const { preferences, enregistrer } = usePreferences();
   const { peutInstaller, installer } = utiliserInstallation();
@@ -116,7 +142,8 @@ export function LayoutApp({ children }: { children: ReactNode }) {
     enregistrer({ ...preferences, theme: themeEffectif === 'sombre' ? 'clair' : 'sombre' });
   };
 
-  const titre = TITRES[location.pathname] || 'Fayl';
+  const cleTitre = TITRES_KEYS[location.pathname];
+  const titre = cleTitre ? t(cleTitre) : 'Fayl';
   const initiales = (utilisateur?.name || 'F')
     .split(/\s+/)
     .slice(0, 2)
@@ -125,7 +152,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-coquille">
-      <a className="skip-link" href="#contenu-principal">Aller au contenu principal</a>
+      <a className="skip-link" href="#contenu-principal">{t('a11y.allerContenu')}</a>
       <div
         className={`menu-mobile-voile ${menuOuvert ? 'affiche' : ''}`}
         onClick={() => setMenuOuvert(false)}
@@ -139,7 +166,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
           <button
             className="btn btn-fantome btn-petit laterale-fermer"
             onClick={() => setMenuOuvert(false)}
-            aria-label="Fermer le menu"
+            aria-label={t('nav.fermerMenu')}
             type="button"
           >
             <X size={18} />
@@ -173,7 +200,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
             <span className="ico" aria-hidden>
               <Globe size={17} strokeWidth={1.75} />
             </span>
-            Voir le site
+            {t('nav.voirSite')}
           </Link>
           <button
             className="btn btn-fantome btn-petit deconnexion-mobile sidebar-signout"
@@ -181,7 +208,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
             type="button"
           >
             <LogOut size={15} />
-            Se déconnecter
+            {t('nav.deconnexion')}
           </button>
         </div>
       </aside>
@@ -192,7 +219,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
             <button
               className="btn btn-fantome btn-petit app-burger"
               onClick={() => setMenuOuvert((v) => !v)}
-              aria-label="Ouvrir le menu"
+              aria-label={t('nav.menu')}
               type="button"
             >
               <Menu size={18} />
@@ -203,17 +230,26 @@ export function LayoutApp({ children }: { children: ReactNode }) {
             {peutInstaller && (
               <button className="btn btn-secondaire btn-petit" onClick={() => installer()} type="button">
                 <Download size={15} />
-                Installer
+                {t('nav.installer')}
               </button>
             )}
             <button
               className="btn btn-fantome btn-petit bouton-icone"
               onClick={basculerTheme}
-              aria-label="Changer de thème"
-              title="Changer de thème"
+              aria-label={t('nav.changerTheme')}
+              title={t('nav.changerTheme')}
               type="button"
             >
               {themeEffectif === 'sombre' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <button
+              className="btn btn-fantome btn-petit bouton-icone"
+              onClick={() => setLangue(langue === 'fr' ? 'en' : 'fr')}
+              aria-label={t('nav.changerLangue')}
+              title={t('nav.changerLangue')}
+              type="button"
+            >
+              {langue === 'fr' ? 'EN' : 'FR'}
             </button>
             <Link to="/app/preferences" className="avatar" title={utilisateur?.name || 'Mon compte'}>
               {initiales}
@@ -224,7 +260,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
           {utilisateur?.emailVerified === false && (
             <div style={{ marginBottom: '1rem' }}>
               <Message type="avertissement">
-                Ton adresse email ({utilisateur.email}) n’est pas encore confirmée.{' '}
+                {t('auth.emailNonConfirmePrefix')} ({utilisateur.email}) {t('auth.emailNonConfirmeSuffix')}{' '}
                 <button
                   type="button"
                   className="btn btn-secondaire btn-petit"
@@ -233,13 +269,13 @@ export function LayoutApp({ children }: { children: ReactNode }) {
                     setRenvoiErreur('');
                     try {
                       await apiRenvoyerVerification(utilisateur.email);
-                      setRenvoi('Email de vérification renvoyé.');
+                      setRenvoi(t('auth.emailRenvoye'));
                     } catch (e) {
-                      setRenvoiErreur((e as Error).message || 'Envoi impossible.');
+                      setRenvoiErreur((e as Error).message || t('auth.envoiImpossible'));
                     }
                   }}
                 >
-                  {renvoi ? 'Email renvoyé' : 'Renvoyer l’email'}
+                  {renvoi ? t('auth.emailRenvoyeCourt') : t('auth.renvoyerEmail')}
                 </button>{' '}
                 {renvoiErreur && <span>{renvoiErreur}</span>}
               </Message>
