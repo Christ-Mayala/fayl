@@ -1,7 +1,5 @@
-import { renderAsync } from 'docx-preview';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-import * as XLSX from 'xlsx';
+// Les bibliothèques lourdes sont chargées à la demande pour réduire le bundle initial.
+
 
 const LARGEUR_PX = 900;
 
@@ -18,6 +16,10 @@ const creerConteneur = () => {
 };
 
 const rendreHtmlEnPdf = async (conteneur: HTMLElement): Promise<Blob> => {
+  const [{ default: jsPDF }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas'),
+  ]);
   const doc = new jsPDF('p', 'mm', 'a4');
   await new Promise<void>((resolve, reject) => {
     try {
@@ -41,6 +43,7 @@ export async function docxVersPdf(fichier: File): Promise<Blob> {
   const tampon = await fichier.arrayBuffer();
   const conteneur = creerConteneur();
   try {
+    const { renderAsync } = await import('docx-preview');
     await renderAsync(tampon, conteneur, undefined, { className: 'docx', inWrapper: true });
     // laisser le rendu se stabiliser
     await new Promise((r) => setTimeout(r, 200));
@@ -52,6 +55,7 @@ export async function docxVersPdf(fichier: File): Promise<Blob> {
 
 export async function xlsxVersPdf(fichier: File): Promise<Blob> {
   const tampon = await fichier.arrayBuffer();
+  const XLSX = await import('xlsx');
   const classeur = XLSX.read(tampon, { type: 'array' });
   const conteneur = creerConteneur();
   try {
