@@ -1,5 +1,4 @@
 import mammoth from 'mammoth';
-import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import { extensionDe } from '../lib/format';
 
@@ -23,6 +22,7 @@ export async function lireWordTexte(fichier: File): Promise<string> {
 /** Excel (.xlsx/.xls) vers HTML (une table par feuille). */
 export async function lireExcelHtml(fichier: File): Promise<string> {
   const buf = await fichier.arrayBuffer();
+  const XLSX = await import('xlsx');
   const classeur = XLSX.read(buf, { type: 'array' });
   return classeur.SheetNames.map((nom) => {
     const feuille = classeur.Sheets[nom];

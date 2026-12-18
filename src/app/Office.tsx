@@ -4,7 +4,8 @@ import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { apiConvertirOffice, apiEtat } from '../lib/api';
 import { consommerFichier } from '../lib/fichierDepose';
 import { extensionDe, formatTaille } from '../lib/format';
-import { officeVersPdf } from '../outils/officeClient';
+// officeVersPdf est chargé à la demande pour éviter de charger les bibliothèques lourdes.
+
 
 const EXT_OFFICE = ['docx', 'xlsx', 'xls'];
 
@@ -61,6 +62,7 @@ export default function Office() {
       let blob: Blob;
       let nom: string;
       if (cible === 'pdf') {
+        const { officeVersPdf } = await import('../outils/officeClient');
         blob = await officeVersPdf(fichier);
         nom = `${fichier.name.replace(/\.[^.]+$/, '')}.pdf`;
       } else {

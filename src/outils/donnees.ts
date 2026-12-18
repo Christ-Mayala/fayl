@@ -1,5 +1,4 @@
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import { extensionDe } from '../lib/format';
 
 export interface Tableau {
@@ -42,6 +41,7 @@ export async function lireTableau(fichier: File): Promise<Tableau> {
   }
   if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
     const buf = await fichier.arrayBuffer();
+    const XLSX = await import('xlsx');
     const classeur = XLSX.read(buf, { type: 'array' });
     const feuille = classeur.Sheets[classeur.SheetNames[0]];
     if (!feuille) throw new Error('Le classeur ne contient aucune feuille.');
@@ -62,12 +62,12 @@ export async function lireTableau(fichier: File): Promise<Tableau> {
 }
 
 /** Exporte un tableau vers CSV, TSV, JSON ou XLSX. */
-export function exporterTableau(
+export async function exporterTableau(
   tableau: Tableau,
   format: 'csv' | 'tsv' | 'json' | 'xlsx',
   nom: string,
   feuilleNom = 'Feuille1'
-): { blob: Blob; nom: string } {
+): Promise<{ blob: Blob; nom: string }> {
   const base = nom.replace(/\.[^.]+$/, '') || 'tableau';
   const lignes = tableau.lignes.map((l) => {
     const o: Record<string, unknown> = {};
@@ -84,6 +84,7 @@ export function exporterTableau(
   if (format === 'json') {
     return { blob: new Blob([JSON.stringify(lignes, null, 2)], { type: 'application/json' }), nom: `${base}.json` };
   }
+  const XLSX = await import('xlsx');
   const feuille = XLSX.utils.json_to_sheet(lignes, { header: tableau.colonnes });
   const classeur = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(classeur, feuille, feuilleNom.slice(0, 31));

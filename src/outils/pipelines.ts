@@ -208,7 +208,7 @@ export async function executerPipeline(
         if (etape.action !== 'tableau') throw new Error(`Action données inconnue : ${etape.action}`);
         const tableau = await lireTableau(fichier);
         const format = (p.format as 'csv' | 'tsv' | 'json' | 'xlsx') || 'json';
-        const res = exporterTableau(tableau, format, item.nom);
+        const res = await exporterTableau(tableau, format, item.nom);
         suivants.push({ nom: res.nom, blob: res.blob });
       } else {
         throw new Error(`Outil non reconnu dans le pipeline : ${etape.outil}`);

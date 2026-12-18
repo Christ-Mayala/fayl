@@ -38,10 +38,10 @@ export default function Donnees() {
     if (f) lire(f);
   }, []);
 
-  const convertir = () => {
+  const convertir = async () => {
     if (!fichier || !tableau) return;
     try {
-      const res = exporterTableau(tableau, format, fichier.name);
+      const res = await exporterTableau(tableau, format, fichier.name);
       setResultats([{ nom: res.nom, blob: res.blob, tailleAvant: fichier.size }]);
     } catch (e) {
       setErreur((e as Error).message || 'Conversion impossible.');
