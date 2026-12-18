@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { LayoutApp } from './composants/Layout';
+import { ErrorBoundary, Spinner } from './composants/ErrorBoundary';
 import { useAuth } from './lib/auth';
 
 const Vitrine = lazy(() => import('./pages/Vitrine'));
@@ -42,17 +43,14 @@ function Protege({ children }: { children: React.ReactNode }) {
 }
 
 function Fallback() {
-  return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--texte-doux)' }}>
-      Chargement…
-    </div>
-  );
+  return <Spinner libelle="Chargement de Fayl…" />;
 }
 
 export default function App() {
   return (
-    <Suspense fallback={<Fallback />}>
-      <Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<Fallback />}>
+        <Routes>
         <Route path="/" element={<Vitrine />} />
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/inscription" element={<Inscription />} />
@@ -82,6 +80,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Suspense>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

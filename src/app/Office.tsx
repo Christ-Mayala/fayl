@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Carte, Dropzone, ListeFichiers, Message } from '../composants';
+import { BarreProgression, Carte, Dropzone, ListeFichiers, Message } from '../composants';
 import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { apiConvertirOffice, apiEtat } from '../lib/api';
 import { consommerFichier } from '../lib/fichierDepose';
@@ -7,7 +7,7 @@ import { extensionDe, formatTaille } from '../lib/format';
 // officeVersPdf est chargé à la demande pour éviter de charger les bibliothèques lourdes.
 
 
-const EXT_OFFICE = ['docx', 'xlsx', 'xls'];
+const EXT_OFFICE = ['docx', 'xlsx', 'xls', 'pptx'];
 
 export default function Office() {
   const [fichier, setFichier] = useState<File | null>(null);
@@ -18,6 +18,7 @@ export default function Office() {
   const [resultats, setResultats] = useState<FichierResultat[]>([]);
   const [capacites, setCapacites] = useState<{ officeVersPdf: boolean; pdfVersWord: boolean } | null>(null);
   const [etatApi, setEtatApi] = useState<'chargement' | 'ok' | 'injoignable'>('chargement');
+  const [progression, setProgression] = useState(0);
 
   useEffect(() => {
     const f = consommerFichier();
@@ -47,8 +48,8 @@ export default function Office() {
       return;
     }
     const ext = extensionDe(fichier.name);
-    if (cible === 'pdf' && !EXT_OFFICE.includes(ext)) {
-      setErreur('Pour une conversion vers PDF, choisis un fichier DOCX ou XLSX.');
+          if (cible === 'pdf' && !EXT_OFFICE.includes(ext)) {
+      setErreur('Pour une conversion vers PDF, choisis un fichier DOCX, XLSX ou PPTX.');
       return;
     }
     if (cible === 'word' && ext !== 'pdf') {
@@ -58,6 +59,10 @@ export default function Office() {
     setErreur('');
     setResultats([]);
     setEnCours(true);
+    setProgression(5);
+    const timer = setInterval(() => {
+      setProgression((p) => (p < 85 ? p + Math.random() * 8 : p));
+    }, 300);
     try {
       let blob: Blob;
       let nom: string;
@@ -73,6 +78,9 @@ export default function Office() {
     } catch (e) {
       setErreur((e as Error).message || 'La conversion a échoué.');
     } finally {
+      clearInterval(timer);
+      setProgression(100);
+      setTimeout(() => setProgression(0), 600);
       setEnCours(false);
     }
   };
@@ -103,7 +111,7 @@ export default function Office() {
         <Dropzone
           accept={accepter}
           libelle={cible === 'pdf' ? 'Dépose un document Word ou Excel' : 'Dépose un PDF'}
-          aide={cible === 'pdf' ? 'DOCX, XLSX, XLS (25 Mo max)' : 'Fichier PDF (25 Mo max)'}
+          aide={cible === 'pdf' ? 'DOCX, XLSX, XLS, PPTX (25 Mo max)' : 'Fichier PDF (25 Mo max)'}
           onFichiers={(f) => {
             setFichier(f[0] || null);
             setResultats([]);
@@ -144,6 +152,11 @@ export default function Office() {
             {enCours ? 'Conversion en cours…' : 'Convertir'}
           </button>
         </div>
+        {enCours && progression > 0 && (
+          <div style={{ marginTop: '1rem' }}>
+            <BarreProgression valeur={progression} libelle="Conversion en cours…" />
+          </div>
+        )}
         {erreur && <Message type="erreur">{erreur}</Message>}
       </Carte>
 

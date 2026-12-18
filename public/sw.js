@@ -1,8 +1,9 @@
 /* Service worker Fayl : coquille de l'application mise en cache, outils locaux. */
-const CACHE = 'fayl-coquille-v3';
+const CACHE = 'fayl-coquille-v4';
 const COQUILLE = [
   '/',
   '/index.html',
+  '/hors-ligne.html',
   '/manifest.webmanifest',
   '/icone.svg',
   '/icone-180.png',
@@ -46,7 +47,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((c) => c.put('/index.html', copie)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match('/index.html').then((r) => r || Response.error()))
+        .catch(() => caches.match('/hors-ligne.html').then((r) => r || caches.match('/index.html').then((r2) => r2 || Response.error())))
     );
     return;
   }

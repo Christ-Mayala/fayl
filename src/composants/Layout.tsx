@@ -125,6 +125,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-coquille">
+      <a className="skip-link" href="#contenu-principal">Aller au contenu principal</a>
       <div
         className={`menu-mobile-voile ${menuOuvert ? 'affiche' : ''}`}
         onClick={() => setMenuOuvert(false)}
@@ -219,7 +220,7 @@ export function LayoutApp({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="app-contenu">
+        <main id="contenu-principal" className="app-contenu" tabIndex={-1}>
           {utilisateur?.emailVerified === false && (
             <div style={{ marginBottom: '1rem' }}>
               <Message type="avertissement">

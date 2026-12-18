@@ -3,6 +3,7 @@ import { Lock, Zap, Smartphone, Wrench, Sun, Moon, Images, FileText, Music2, Con
 import { CATALOGUE_OUTILS } from '../lib/catalogue';
 import { IconeOutil } from '../composants/icones';
 import { useAuth } from '../lib/auth';
+import { useI18n, useT } from '../lib/i18n';
 import { appliquerPreferences, lirePreferences, usePreferences } from '../lib/preferences';
 import { useEffect } from 'react';
 
@@ -35,6 +36,8 @@ const POURQUOI: { icone: LucideIcon; t: string; d: string }[] = [
 ];
 
 export default function Vitrine() {
+  const t = useT();
+  const { langue, setLangue } = useI18n();
   const { utilisateur } = useAuth();
   const { preferences, enregistrer } = usePreferences();
   useEffect(() => {
@@ -55,6 +58,14 @@ export default function Vitrine() {
             <a href="#etapes" className="masquer-mobile">Comment ça marche</a>
             <a href="#tarifs">Tarifs</a>
             <a href="#faq" className="masquer-mobile">FAQ</a>
+            <button
+              className="btn btn-fantome btn-petit"
+              onClick={() => setLangue(langue === 'fr' ? 'en' : 'fr')}
+              type="button"
+              aria-label="Changer de langue"
+            >
+              {langue === 'fr' ? 'EN' : 'FR'}
+            </button>
             <button
               className="btn btn-fantome btn-petit bouton-icone"
               onClick={() => enregistrer({ ...preferences, theme: sombre ? 'clair' : 'sombre' })}
@@ -87,26 +98,24 @@ export default function Vitrine() {
           <div>
             <span className="badge">
               <Lock size={14} />
-              Traitement privé sur ton appareil
+              {t('hero.badge')}
             </span>
             <h1>
-              Prépare tes fichiers.<br />
-              <span>Garde la main.</span>
+              {t('hero.titre').split('\n').map((l, i) => (
+                <span key={i}>{i > 0 && <br />}{l}</span>
+              ))}
             </h1>
-            <p className="mene">
-              Images, PDF, documents, tableaux, audio et vidéo : les outils du quotidien dans un seul espace.
-              La plupart des traitements restent dans ton navigateur.
-            </p>
+            <p className="mene">{t('hero.mene')}</p>
             <div className="hero-actions">
               <Link to={utilisateur ? '/app' : '/inscription'} className="btn btn-primaire">
-                {utilisateur ? 'Ouvrir mon espace' : 'Créer mon compte gratuit'}
+                {utilisateur ? t('hero.cta.espace') : t('hero.cta.inscription')}
               </Link>
               <a href="#outils" className="btn btn-secondaire">
                 Voir les outils
               </a>
             </div>
             <p style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'var(--texte-doux)' }}>
-              Gratuit, sans publicité. Aucun fichier conservé.
+              {t('hero.gratuit')}
             </p>
           </div>
           <div className="hero-visuel" aria-hidden>

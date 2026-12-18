@@ -77,9 +77,9 @@ const AIDES: { id: string; titre: string; chemin: string; astuces: string[] }[] 
     titre: 'Office',
     chemin: '/app/office',
     astuces: [
-      'Word (.docx) et Excel (.xlsx, .xls) sont convertis en PDF directement dans le navigateur, sans envoi au serveur.',
+      'Word (.docx), Excel (.xlsx, .xls) et PowerPoint (.pptx) sont convertis en PDF directement dans le navigateur, sans envoi au serveur.',
       'PDF vers Word passe encore par le service Fayl : ton accord est demandé avant la transmission.',
-      'Les formats non supportés (PowerPoint, ODF) sont retirés de la liste pour éviter les échecs.',
+      'Les formats ODF restent retirés de la liste pour éviter les échecs.',
     ],
   },
   {

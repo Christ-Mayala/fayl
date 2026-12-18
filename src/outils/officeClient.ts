@@ -91,9 +91,17 @@ export async function xlsxVersPdf(fichier: File): Promise<Blob> {
   }
 }
 
+export async function pptxVersPdf(fichier: File): Promise<Blob> {
+  const { pptxToPdf } = await import('@s8fy/pptx-converter');
+  const tampon = await fichier.arrayBuffer();
+  const resultat = await pptxToPdf(tampon);
+  return new Blob([resultat.data], { type: 'application/pdf' });
+}
+
 export async function officeVersPdf(fichier: File): Promise<Blob> {
   const ext = fichier.name.split('.').pop()?.toLowerCase() || '';
   if (ext === 'docx') return docxVersPdf(fichier);
   if (ext === 'xlsx' || ext === 'xls') return xlsxVersPdf(fichier);
+  if (ext === 'pptx') return pptxVersPdf(fichier);
   throw new Error(`Format non supporté pour la conversion locale : .${ext}`);
 }

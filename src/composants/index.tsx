@@ -1,4 +1,4 @@
-import { useRef, useState, type ButtonHTMLAttributes, type DragEvent, type ReactNode } from 'react';
+import { useRef, useState, type ButtonHTMLAttributes, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Upload, X } from 'lucide-react';
 import { formatTaille } from '../lib/format';
 
@@ -190,15 +190,28 @@ export function Champ({ etiquette, children, aide }: { etiquette: string; childr
 
 // --- Onglets ---
 export function Onglets<T extends string>({ onglets, actif, onChange }: { onglets: { id: T; libelle: string }[]; actif: T; onChange: (id: T) => void }) {
+  const gererClavier = (e: KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const suivant = onglets[(index + 1) % onglets.length];
+      onChange(suivant.id);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const precedent = onglets[(index - 1 + onglets.length) % onglets.length];
+      onChange(precedent.id);
+    }
+  };
   return (
     <div className="onglets" role="tablist">
-      {onglets.map((o) => (
+      {onglets.map((o, i) => (
         <button
           key={o.id}
           role="tab"
           aria-selected={actif === o.id}
+          tabIndex={actif === o.id ? 0 : -1}
           className={`onglet ${actif === o.id ? 'onglet-actif' : ''}`}
           onClick={() => onChange(o.id)}
+          onKeyDown={(e) => gererClavier(e, i)}
         >
           {o.libelle}
         </button>
