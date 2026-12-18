@@ -4,12 +4,14 @@ import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { apiConvertirOffice, apiEtat } from '../lib/api';
 import { consommerFichier } from '../lib/fichierDepose';
 import { extensionDe, formatTaille } from '../lib/format';
+import { useT } from '../lib/i18n';
 // officeVersPdf est chargé à la demande pour éviter de charger les bibliothèques lourdes.
 
 
 const EXT_OFFICE = ['docx', 'xlsx', 'xls', 'pptx'];
 
 export default function Office() {
+  const t = useT();
   const [fichier, setFichier] = useState<File | null>(null);
   const [cible, setCible] = useState<'pdf' | 'word'>('pdf');
   const [accord, setAccord] = useState(false);
@@ -40,20 +42,20 @@ export default function Office() {
 
   const lancer = async () => {
     if (!fichier) {
-      setErreur('Dépose un document.');
+      setErreur(t('office.deposerDocument'));
       return;
     }
     if (cible === 'word' && !accord) {
-      setErreur('Coche ton accord avant de transmettre le document pour cette conversion.');
+      setErreur(t('office.accordRequis'));
       return;
     }
     const ext = extensionDe(fichier.name);
           if (cible === 'pdf' && !EXT_OFFICE.includes(ext)) {
-      setErreur('Pour une conversion vers PDF, choisis un fichier DOCX, XLSX ou PPTX.');
+      setErreur(t('office.choisirDocxXlsxPptx'));
       return;
     }
     if (cible === 'word' && ext !== 'pdf') {
-      setErreur('Pour PDF vers Word, dépose un fichier PDF.');
+      setErreur(t('office.deposerPdf'));
       return;
     }
     setErreur('');
@@ -76,7 +78,7 @@ export default function Office() {
       }
       setResultats([{ nom, blob, tailleAvant: fichier.size }]);
     } catch (e) {
-      setErreur((e as Error).message || 'La conversion a échoué.');
+      setErreur((e as Error).message || t('office.conversionEchouee'));
     } finally {
       clearInterval(timer);
       setProgression(100);
@@ -92,26 +94,26 @@ export default function Office() {
     <>
       {cible === 'word' && (
         <Message type={etatApi === 'injoignable' ? 'avertissement' : 'info'}>
-          {etatApi === 'chargement' && 'Vérification de l’API Fayl…'}
-          {etatApi === 'injoignable' && 'L’API Fayl ne répond pas. La conversion PDF vers Word est indisponible pour le moment.'}
-          {etatApi === 'ok' && 'Le service de conversion Fayl est disponible pour PDF vers Word.'}
+          {etatApi === 'chargement' && t('office.verificationApi')}
+          {etatApi === 'injoignable' && t('office.apiIndisponible')}
+          {etatApi === 'ok' && t('office.serviceDisponible')}
         </Message>
       )}
 
-      <Carte titre="Documents Office" sousTitre="Word et Excel vers PDF (dans le navigateur) — et PDF vers Word.">
+      <Carte titre={t('office.titre')} sousTitre={t('office.sousTitre')}>
         <div className="onglets" role="tablist">
           <button className={`onglet ${cible === 'pdf' ? 'onglet-actif' : ''}`} onClick={() => { setCible('pdf'); setResultats([]); setErreur(''); }} type="button">
-            Office → PDF
+            {t('office.ongletPdf')}
           </button>
           <button className={`onglet ${cible === 'word' ? 'onglet-actif' : ''}`} onClick={() => { setCible('word'); setResultats([]); setErreur(''); }} type="button">
-            PDF → Word
+            {t('office.ongletWord')}
           </button>
         </div>
 
         <Dropzone
           accept={accepter}
-          libelle={cible === 'pdf' ? 'Dépose un document Word ou Excel' : 'Dépose un PDF'}
-          aide={cible === 'pdf' ? 'DOCX, XLSX, XLS, PPTX (25 Mo max)' : 'Fichier PDF (25 Mo max)'}
+          libelle={cible === 'pdf' ? t('office.deposerOffice') : t('office.deposerPdfDrop')}
+          aide={cible === 'pdf' ? t('office.aideOffice') : t('office.aidePdf')}
           onFichiers={(f) => {
             setFichier(f[0] || null);
             setResultats([]);
@@ -122,26 +124,26 @@ export default function Office() {
 
         {cible === 'pdf' && (
           <Message type="succes">
-            Conversion locale : le fichier reste sur ton appareil, aucun envoi au serveur.
+            {t('office.conversionLocale')}
           </Message>
         )}
 
         {cible === 'word' && capacites && (
           <Message type={capacites.pdfVersWord ? 'succes' : 'avertissement'}>
             {capacites.pdfVersWord
-              ? 'La conversion PDF vers Word est disponible.'
-              : 'La conversion PDF vers Word sera disponible après l’installation de pdf2docx sur le service Fayl.'}
+              ? t('office.conversionDisponible')
+              : t('office.conversionIndisponible')}
           </Message>
         )}
 
         {cible === 'word' && (
           <div className="message message-avertissement" style={{ marginTop: '1rem' }}>
-            <strong>Accord de traitement.</strong> Ce document sera transmis temporairement au service Fayl pour la conversion, puis supprimé à la fin du traitement.
-            Seules des informations techniques sans contenu de fichier sont ajoutées à ton historique de conversion.
+            <strong>{t('office.accordTitre')}</strong> {t('office.accordTexte')}
+            {t('office.infosTechniques')}
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginTop: '0.6rem', cursor: 'pointer', color: 'inherit' }}>
               <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} style={{ width: 'auto', marginTop: '0.2rem' }} />
               <span>
-                J’accepte de transmettre « {fichier ? `${fichier.name} (${formatTaille(fichier.size)})` : 'mon document'} » au service Fayl pour cette conversion, puis sa suppression après traitement.
+                {t('office.accordCheckboxPrefix')} « {fichier ? `${fichier.name} (${formatTaille(fichier.size)})` : t('office.monDocument')} » {t('office.accordCheckboxSuffix')}
               </span>
             </label>
           </div>
@@ -149,20 +151,20 @@ export default function Office() {
 
         <div className="zone-action">
           <button className="btn btn-primaire" onClick={lancer} disabled={!peutLancer}>
-            {enCours ? 'Conversion en cours…' : 'Convertir'}
+            {enCours ? t('office.conversionEnCours') : t('office.convertir')}
           </button>
         </div>
         {enCours && progression > 0 && (
           <div style={{ marginTop: '1rem' }}>
-            <BarreProgression valeur={progression} libelle="Conversion en cours…" />
+            <BarreProgression valeur={progression} libelle={t('office.conversionEnCours')} />
           </div>
         )}
         {erreur && <Message type="erreur">{erreur}</Message>}
       </Carte>
 
       {resultats.length > 0 && (
-        <Carte titre="Résultat">
-          <Resultats resultats={resultats} outil={cible === 'pdf' ? 'Office vers PDF' : 'PDF vers Word'} onVider={() => setResultats([])} enregistrerHistorique={false} />
+        <Carte titre={t('office.resultat')}>
+          <Resultats resultats={resultats} outil={cible === 'pdf' ? t('office.outilPdf') : t('office.outilWord')} onVider={() => setResultats([])} enregistrerHistorique={false} />
         </Carte>
       )}
     </>

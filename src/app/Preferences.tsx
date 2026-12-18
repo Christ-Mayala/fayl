@@ -6,8 +6,10 @@ import { useAuth } from '../lib/auth';
 import { formatTaille } from '../lib/format';
 import { ajouterHistorique, effacerHistorique, lireHistorique } from '../lib/historique';
 import { usePreferences, type Theme } from '../lib/preferences';
+import { useT } from '../lib/i18n';
 
 export default function Preferences() {
+  const t = useT();
   const { preferences, enregistrer } = usePreferences();
   const { utilisateur, majUtilisateur, deconnexion } = useAuth();
   const [nom, setNom] = useState(utilisateur?.name || '');
@@ -41,39 +43,39 @@ export default function Preferences() {
         preferences: { theme: preferences.theme, langue: 'fr' },
       });
       majUtilisateur(maj);
-      setMessage('Profil et préférences enregistrés sur ton compte.');
+      setMessage(t('preferences.profilEnregistre'));
     } catch (e) {
-      setErreur((e as Error).message || 'Enregistrement impossible.');
+      setErreur((e as Error).message || t('preferences.enregistrementImpossible'));
     } finally {
       setEnCours(false);
     }
   };
 
   const choixTheme: { id: Theme; libelle: string; description: string }[] = [
-    { id: 'clair', libelle: 'Clair', description: 'Fond lumineux, idéal en plein jour.' },
-    { id: 'sombre', libelle: 'Sombre', description: 'Repose les yeux le soir.' },
-    { id: 'auto', libelle: 'Auto', description: 'Suit le réglage de ton appareil.' },
+    { id: 'clair', libelle: t('preferences.themeClair'), description: t('preferences.themeClairDesc') },
+    { id: 'sombre', libelle: t('preferences.themeSombre'), description: t('preferences.themeSombreDesc') },
+    { id: 'auto', libelle: t('preferences.themeAuto'), description: t('preferences.themeAutoDesc') },
   ];
 
   return (
     <>
-      <Carte titre="Apparence" sousTitre="Le thème s’applique tout de suite et reste sur cet appareil.">
+      <Carte titre={t('preferences.apparence')} sousTitre={t('preferences.apparenceSousTitre')}>
         <div className="grille-3">
-          {choixTheme.map((t) => (
+          {choixTheme.map((th) => (
             <button
-              key={t.id}
+              key={th.id}
               type="button"
-              onClick={() => enregistrer({ ...preferences, theme: t.id })}
+              onClick={() => enregistrer({ ...preferences, theme: th.id })}
               className="pipeline-carte"
               style={{
                 cursor: 'pointer',
                 textAlign: 'left',
-                borderColor: preferences.theme === t.id ? 'var(--violet)' : undefined,
-                background: preferences.theme === t.id ? 'var(--violet-doux)' : undefined,
+                borderColor: preferences.theme === th.id ? 'var(--violet)' : undefined,
+                background: preferences.theme === th.id ? 'var(--violet-doux)' : undefined,
               }}
             >
-              <strong>{t.libelle}</strong>
-              <span style={{ fontSize: '0.84rem', color: 'var(--texte-doux)' }}>{t.description}</span>
+              <strong>{th.libelle}</strong>
+              <span style={{ fontSize: '0.84rem', color: 'var(--texte-doux)' }}>{th.description}</span>
             </button>
           ))}
         </div>
@@ -84,19 +86,19 @@ export default function Preferences() {
             onChange={(e) => enregistrer({ ...preferences, animationsReduites: e.target.checked })}
             style={{ width: 'auto' }}
           />
-          <span className="champ-etiquette">Réduire les animations</span>
+          <span className="champ-etiquette">{t('preferences.reduireAnimations')}</span>
         </label>
-        <Champ etiquette="Langue">
+        <Champ etiquette={t('preferences.langue')}>
           <select value={preferences.langue} disabled>
-            <option value="fr">Français</option>
+            <option value="fr">{t('preferences.francais')}</option>
           </select>
         </Champ>
       </Carte>
 
-      <Carte titre="Réglages par défaut des outils" sousTitre="Ces valeurs préremplissent les outils quand tu les ouvres.">
+      <Carte titre={t('preferences.reglagesOutils')} sousTitre={t('preferences.reglagesSousTitre')}>
         <div className="grille-champs">
           <label className="champ">
-            <span className="champ-etiquette">Qualité image par défaut (%)</span>
+            <span className="champ-etiquette">{t('preferences.qualiteImage')}</span>
             <input
               type="number"
               min={20}
@@ -106,14 +108,14 @@ export default function Preferences() {
             />
           </label>
           <label className="champ">
-            <span className="champ-etiquette">Résolution photo d’identité (ppp)</span>
+            <span className="champ-etiquette">{t('preferences.resolutionIdentite')}</span>
             <select value={reglages['identite.dpi'] ?? 300} onChange={(e) => majReglage('identite.dpi', Number(e.target.value))}>
               <option value={300}>300</option>
               <option value={600}>600</option>
             </select>
           </label>
           <label className="champ">
-            <span className="champ-etiquette">Taille du texte en lecture (px)</span>
+            <span className="champ-etiquette">{t('preferences.tailleTexteLecture')}</span>
             <input
               type="number"
               min={13}
@@ -125,42 +127,42 @@ export default function Preferences() {
         </div>
       </Carte>
 
-      <Carte titre="Historique local" sousTitre={`${tailleHistorique} action(s) enregistrée(s) sur cet appareil.`}>
+      <Carte titre={t('preferences.historiqueLocal')} sousTitre={`${tailleHistorique} ${t('preferences.actionsEnregistrees')}`}>
         <p style={{ color: 'var(--texte-doux)', fontSize: '0.9rem' }}>
-          Les fichiers ne sont jamais conservés ici. L’historique affiche un identifiant court, l’outil utilisé, les tailles et la date.
+          {t('preferences.historiqueTexte')}
         </p>
         <button
           className="btn btn-danger"
           type="button"
           onClick={() => {
-            if (confirm('Effacer tout l’historique local ?')) effacerHistorique();
+            if (confirm(t('preferences.effacerConfirm'))) effacerHistorique();
           }}
           disabled={!tailleHistorique}
         >
-          Effacer l’historique
+          {t('preferences.effacerHistorique')}
         </button>
       </Carte>
 
-      <Carte titre="Mon compte" sousTitre="Gère les informations visibles de ton profil et ta session.">
+      <Carte titre={t('preferences.monCompte')} sousTitre={t('preferences.monCompteSousTitre')}>
         {message && <Message type="succes">{message}</Message>}
         {erreur && <Message type="erreur">{erreur}</Message>}
-        <div className="compte-identite"><span><UserRound size={19} /></span><div><strong>{utilisateur?.name || 'Ton profil Fayl'}</strong><small>Compte Fayl</small></div></div>
-        <Champ etiquette="Nom affiché">
+        <div className="compte-identite"><span><UserRound size={19} /></span><div><strong>{utilisateur?.name || t('preferences.tonProfil')}</strong><small>{t('preferences.compteFayl')}</small></div></div>
+        <Champ etiquette={t('preferences.nomAffiche')}>
           <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} />
         </Champ>
         <label className="champ">
-          <span className="champ-etiquette">Adresse email</span>
-          <span className="compte-email"><Mail size={16} /><input type="email" value={utilisateur?.email || ''} readOnly aria-label="Adresse email du compte" /></span>
+          <span className="champ-etiquette">{t('preferences.adresseEmail')}</span>
+          <span className="compte-email"><Mail size={16} /><input type="email" value={utilisateur?.email || ''} readOnly aria-label={t('preferences.ariaAdresseEmail')} /></span>
         </label>
         <p style={{ color: 'var(--texte-doux)', fontSize: '0.86rem' }}>
-          Le thème choisi peut être synchronisé sur ton compte pour le retrouver sur un autre appareil.
+          {t('preferences.themeSynchronise')}
         </p>
         <div className="compte-actions">
           <button className="btn btn-primaire" onClick={enregistrerCompte} disabled={enCours || !nom.trim()}>
             <Save size={16} />
-            {enCours ? 'Enregistrement…' : 'Enregistrer sur mon compte'}
+            {enCours ? t('preferences.enregistrementEnCours') : t('preferences.enregistrerCompte')}
           </button>
-          <button className="btn btn-deconnexion" type="button" onClick={() => void deconnexion()}><LogOut size={16} />Se déconnecter</button>
+          <button className="btn btn-deconnexion" type="button" onClick={() => void deconnexion()}><LogOut size={16} />{t('preferences.seDeconnecter')}</button>
         </div>
       </Carte>
     </>

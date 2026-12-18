@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../lib/i18n';
 import { Carte, Dropzone, ListeFichiers, Message, Onglets } from '../composants';
 import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { consommerFichier } from '../lib/fichierDepose';
@@ -19,29 +20,36 @@ import {
 
 type Onglet = 'alleger' | 'convertir' | 'redimensionner' | 'retoucher' | 'annoter' | 'filigrane' | 'fond' | 'flouter';
 
-const ONGLETS: { id: Onglet; libelle: string }[] = [
-  { id: 'alleger', libelle: 'Alléger' },
-  { id: 'convertir', libelle: 'Convertir' },
-  { id: 'redimensionner', libelle: 'Redimensionner' },
-  { id: 'retoucher', libelle: 'Retoucher' },
-  { id: 'annoter', libelle: 'Annoter' },
-  { id: 'filigrane', libelle: 'Filigrane' },
-  { id: 'fond', libelle: 'Supprimer l’arrière-plan' },
-  { id: 'flouter', libelle: 'Flouter une zone' },
-];
+function creerOnglets(t: (k: string) => string): { id: Onglet; libelle: string }[] {
+  return [
+    { id: 'alleger', libelle: t('images.ongletAlleger') },
+    { id: 'convertir', libelle: t('images.ongletConvertir') },
+    { id: 'redimensionner', libelle: t('images.ongletRedimensionner') },
+    { id: 'retoucher', libelle: t('images.ongletRetoucher') },
+    { id: 'annoter', libelle: t('images.ongletAnnoter') },
+    { id: 'filigrane', libelle: t('images.ongletFiligrane') },
+    { id: 'fond', libelle: t('images.ongletFond') },
+    { id: 'flouter', libelle: t('images.ongletFlouter') },
+  ];
+}
 
-const AIDE_ONGLET: Record<Onglet, string> = {
-  alleger: 'Réduis le poids des images tout en gardant un bon équilibre entre netteté et taille de fichier.',
-  convertir: 'Change le format de tes images pour les rendre compatibles avec un site, une application ou un document.',
-  redimensionner: 'Ajuste les dimensions en pixels pour une publication, un envoi ou une impression.',
-  retoucher: 'Corrige la lumière, le contraste et la saturation, ou applique un rendu en niveaux de gris.',
-  annoter: 'Ajoute un texte lisible à l’image pour signaler une information ou une zone importante.',
-  filigrane: 'Pose une signature discrète sur une image avant de la partager.',
-  fond: 'Retire un fond uni et prépare une image avec transparence.',
-  flouter: 'Masque une zone précise avant de partager ton image.',
-};
+function creerAideOnglet(t: (k: string) => string): Record<Onglet, string> {
+  return {
+    alleger: t('images.aideAlleger'),
+    convertir: t('images.aideConvertir'),
+    redimensionner: t('images.aideRedimensionner'),
+    retoucher: t('images.aideRetoucher'),
+    annoter: t('images.aideAnnoter'),
+    filigrane: t('images.aideFiligrane'),
+    fond: t('images.aideFond'),
+    flouter: t('images.aideFlouter'),
+  };
+}
 
 export default function Images() {
+  const t = useT();
+  const ONGLETS = creerOnglets(t);
+  const AIDE_ONGLET = creerAideOnglet(t);
   const [onglet, setOnglet] = useState<Onglet>('alleger');
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [enCours, setEnCours] = useState(false);
@@ -81,7 +89,8 @@ export default function Images() {
     const f = consommerFichier();
     if (f) {
       if (f.type.startsWith('image/')) setFichiers([f]);
-      else setErreur('Le fichier déposé n’est pas une image.');
+      else setErreur(t('images.fichierNonImage'));
+
     }
   }, []);
 
@@ -104,7 +113,8 @@ export default function Images() {
 
   const lancer = async () => {
     if (!fichiers.length) {
-      setErreur('Dépose au moins une image.');
+      setErreur(t('images.deposerAuMoinsUne'));
+
       return;
     }
     setErreur('');
@@ -167,7 +177,8 @@ export default function Images() {
       }
       setResultats(produits);
     } catch (e) {
-      setErreur((e as Error).message || 'Le traitement de l’image a échoué.');
+      setErreur((e as Error).message || t('images.traitementEchoue'));
+
     } finally {
       setEnCours(false);
     }
@@ -175,17 +186,18 @@ export default function Images() {
 
   return (
     <>
-      <Carte titre="Images" sousTitre="Allège, convertis, redimensionne ou retouche tes photos. Traitement 100 % local.">
+      <Carte titre={t('images.titre')} sousTitre={t('images.sousTitre')}>
         <Onglets onglets={ONGLETS} actif={onglet} onChange={setOnglet} />
         <p className="outil-description">{AIDE_ONGLET[onglet]}</p>
         <Dropzone
           accept="image/*"
           multiple={multiple}
-          libelle={multiple ? 'Dépose tes images ici' : 'Dépose ton image ici'}
-          aide="JPG, PNG, WebP, GIF, BMP…"
+          libelle={multiple ? t('images.deposerImages') : t('images.deposerImage')}
+          aide={t('images.aideFormats')}
           onFichiers={(f) => {
             const images = f.filter((x) => x.type.startsWith('image/'));
-            if (!images.length) setErreur('Aucune image reconnue dans les fichiers déposés.');
+            if (!images.length) setErreur(t('images.aucuneImageReconnue'));
+
             setFichiers((prev) => (multiple ? [...prev, ...images] : images.slice(0, 1)));
             setResultats([]);
           }}
@@ -196,7 +208,7 @@ export default function Images() {
           <img
             className="apercu"
             src={apercu}
-            alt="Aperçu de l’image déposée"
+            alt={t('images.apercuImage')}
             style={{ filter: onglet === 'retoucher' ? `${gris ? 'grayscale(1)' : ''} brightness(${100 + luminosite}%) contrast(${100 + contraste}%) saturate(${100 + saturation}%)` : undefined }}
           />
         )}
@@ -205,15 +217,15 @@ export default function Images() {
           {onglet === 'alleger' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Qualité : {qualite} %</span>
+                <span className="champ-etiquette">{t('images.qualite')} : {qualite} %</span>
                 <input type="range" min={20} max={95} value={qualite} onChange={(e) => setQualite(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Dimension max (px, 0 = aucune)</span>
+                <span className="champ-etiquette">{t('images.dimensionMax')}</span>
                 <input type="number" min={0} step={100} value={dimensionMax} onChange={(e) => setDimensionMax(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Format cible</span>
+                <span className="champ-etiquette">{t('images.formatCible')}</span>
                 <select value={format} onChange={(e) => setFormat(e.target.value as FormatImage)}>
                   <option value="jpeg">JPEG</option>
                   <option value="webp">WebP</option>
@@ -225,7 +237,7 @@ export default function Images() {
           {onglet === 'convertir' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Convertir en</span>
+                <span className="champ-etiquette">{t('images.convertirEn')}</span>
                 <select value={format} onChange={(e) => setFormat(e.target.value as FormatImage)}>
                   <option value="jpeg">JPEG</option>
                   <option value="png">PNG</option>
@@ -233,11 +245,11 @@ export default function Images() {
                 </select>
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Qualité : {qualite} %</span>
+                <span className="champ-etiquette">{t('images.qualite')} : {qualite} %</span>
                 <input type="range" min={20} max={100} value={qualite} onChange={(e) => setQualite(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Dimension max (px, 0 = aucune)</span>
+                <span className="champ-etiquette">{t('images.dimensionMax')}</span>
                 <input type="number" min={0} step={100} value={dimensionMax} onChange={(e) => setDimensionMax(Number(e.target.value))} />
               </label>
             </>
@@ -245,15 +257,15 @@ export default function Images() {
           {onglet === 'redimensionner' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Largeur (px)</span>
+                <span className="champ-etiquette">{t('images.largeur')}</span>
                 <input type="number" min={1} value={largeur} onChange={(e) => setLargeur(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Hauteur (px, 0 = auto)</span>
+                <span className="champ-etiquette">{t('images.hauteur')}</span>
                 <input type="number" min={0} value={hauteur} onChange={(e) => setHauteur(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Format</span>
+                <span className="champ-etiquette">{t('images.format')}</span>
                 <select value={format} onChange={(e) => setFormat(e.target.value as FormatImage)}>
                   <option value="jpeg">JPEG</option>
                   <option value="png">PNG</option>
@@ -265,21 +277,21 @@ export default function Images() {
           {onglet === 'retoucher' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Luminosité : {luminosite}</span>
+                <span className="champ-etiquette">{t('images.luminosite')} : {luminosite}</span>
                 <input type="range" min={-100} max={100} value={luminosite} onChange={(e) => setLuminosite(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Contraste : {contraste}</span>
+                <span className="champ-etiquette">{t('images.contraste')} : {contraste}</span>
                 <input type="range" min={-100} max={100} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Saturation : {saturation}</span>
+                <span className="champ-etiquette">{t('images.saturation')} : {saturation}</span>
                 <input type="range" min={-100} max={100} value={saturation} onChange={(e) => setSaturation(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Rotation</span>
+                <span className="champ-etiquette">{t('images.rotation')}</span>
                 <select value={rotation} onChange={(e) => setRotation(Number(e.target.value) as 0 | 90 | 180 | 270)}>
-                  <option value={0}>Aucune</option>
+                  <option value={0}>{t('images.aucune')}</option>
                   <option value={90}>90°</option>
                   <option value={180}>180°</option>
                   <option value={270}>270°</option>
@@ -287,94 +299,94 @@ export default function Images() {
               </label>
               <label className="champ" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.5rem' }}>
                 <input type="checkbox" checked={gris} onChange={(e) => setGris(e.target.checked)} style={{ width: 'auto' }} />
-                <span className="champ-etiquette">Noir et blanc</span>
+                <span className="champ-etiquette">{t('images.noirEtBlanc')}</span>
               </label>
               <label className="champ" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.5rem' }}>
                 <input type="checkbox" checked={miroir} onChange={(e) => setMiroir(e.target.checked)} style={{ width: 'auto' }} />
-                <span className="champ-etiquette">Miroir horizontal</span>
+                <span className="champ-etiquette">{t('images.miroir')}</span>
               </label>
             </>
           )}
           {onglet === 'annoter' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Texte</span>
+                <span className="champ-etiquette">{t('images.texte')}</span>
                 <input type="text" value={texteAnnotation} onChange={(e) => setTexteAnnotation(e.target.value)} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Taille : {tailleAnnotation} %</span>
+                <span className="champ-etiquette">{t('images.taille')} : {tailleAnnotation} %</span>
                 <input type="range" min={2} max={20} value={tailleAnnotation} onChange={(e) => setTailleAnnotation(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Position horizontale : {Math.round(posX * 100)} %</span>
+                <span className="champ-etiquette">{t('images.positionH')} : {Math.round(posX * 100)} %</span>
                 <input type="range" min={0} max={90} value={Math.round(posX * 100)} onChange={(e) => setPosX(Number(e.target.value) / 100)} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Position verticale : {Math.round(posY * 100)} %</span>
+                <span className="champ-etiquette">{t('images.positionV')} : {Math.round(posY * 100)} %</span>
                 <input type="range" min={5} max={95} value={Math.round(posY * 100)} onChange={(e) => setPosY(Number(e.target.value) / 100)} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Couleur</span>
+                <span className="champ-etiquette">{t('images.couleur')}</span>
                 <input type="color" value={couleurAnnotation} onChange={(e) => setCouleurAnnotation(e.target.value)} />
               </label>
               <label className="champ" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.5rem' }}>
                 <input type="checkbox" checked={fondAnnotation} onChange={(e) => setFondAnnotation(e.target.checked)} style={{ width: 'auto' }} />
-                <span className="champ-etiquette">Bandeau sombre derrière le texte</span>
+                <span className="champ-etiquette">{t('images.bandeau')}</span>
               </label>
             </>
           )}
           {onglet === 'filigrane' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Texte du filigrane</span>
+                <span className="champ-etiquette">{t('images.texteFiligrane')}</span>
                 <input type="text" value={texteFiligrane} onChange={(e) => setTexteFiligrane(e.target.value)} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Opacité : {Math.round(opaciteFiligrane * 100)} %</span>
+                <span className="champ-etiquette">{t('images.opacite')} : {Math.round(opaciteFiligrane * 100)} %</span>
                 <input type="range" min={5} max={100} value={Math.round(opaciteFiligrane * 100)} onChange={(e) => setOpaciteFiligrane(Number(e.target.value) / 100)} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Taille : {tailleFiligrane} %</span>
+                <span className="champ-etiquette">{t('images.taille')} : {tailleFiligrane} %</span>
                 <input type="range" min={2} max={20} value={tailleFiligrane} onChange={(e) => setTailleFiligrane(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Couleur</span>
+                <span className="champ-etiquette">{t('images.couleur')}</span>
                 <input type="color" value={couleurFiligrane} onChange={(e) => setCouleurFiligrane(e.target.value)} />
               </label>
             </>
           )}
           {onglet === 'fond' && (
             <label className="champ">
-              <span className="champ-etiquette">Tolérance de la couleur de fond : {toleranceFond}</span>
+                              <span className="champ-etiquette">{t('images.tolerance')} : {toleranceFond}</span>
               <input type="range" min={5} max={100} value={toleranceFond} onChange={(e) => setToleranceFond(Number(e.target.value))} />
-              <span className="champ-aide">Plus la valeur est haute, plus l’outil retire de couleurs proches du fond (fonctionne mieux sur un fond uni).</span>
+                              <span className="champ-aide">{t('images.toleranceAide')}</span>
             </label>
           )}
           {onglet === 'flouter' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Force du flou : {forceFlou}</span>
+                <span className="champ-etiquette">{t('images.forceFlou')} : {forceFlou}</span>
                 <input type="range" min={6} max={50} value={forceFlou} onChange={(e) => setForceFlou(Number(e.target.value))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Zone — X : {Math.round(zoneFlou.x * 100)} %</span>
+                <span className="champ-etiquette">{t('images.zoneX')} : {Math.round(zoneFlou.x * 100)} %</span>
                 <input type="range" min={0} max={95} value={Math.round(zoneFlou.x * 100)} onChange={(e) => setZoneFlou((z) => ({ ...z, x: Number(e.target.value) / 100 }))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Zone — Y : {Math.round(zoneFlou.y * 100)} %</span>
+                <span className="champ-etiquette">{t('images.zoneY')} : {Math.round(zoneFlou.y * 100)} %</span>
                 <input type="range" min={0} max={95} value={Math.round(zoneFlou.y * 100)} onChange={(e) => setZoneFlou((z) => ({ ...z, y: Number(e.target.value) / 100 }))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Zone — largeur : {Math.round(zoneFlou.largeur * 100)} %</span>
+                <span className="champ-etiquette">{t('images.zoneLargeur')} : {Math.round(zoneFlou.largeur * 100)} %</span>
                 <input type="range" min={5} max={100} value={Math.round(zoneFlou.largeur * 100)} onChange={(e) => setZoneFlou((z) => ({ ...z, largeur: Number(e.target.value) / 100 }))} />
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Zone — hauteur : {Math.round(zoneFlou.hauteur * 100)} %</span>
+                <span className="champ-etiquette">{t('images.zoneHauteur')} : {Math.round(zoneFlou.hauteur * 100)} %</span>
                 <input type="range" min={5} max={100} value={Math.round(zoneFlou.hauteur * 100)} onChange={(e) => setZoneFlou((z) => ({ ...z, hauteur: Number(e.target.value) / 100 }))} />
               </label>
               {apercu && (
                 <div style={{ position: 'relative', display: 'inline-block' }}>
-                  <img className="apercu" src={apercu} alt="Aperçu de la zone à flouter" style={{ margin: 0 }} />
+                  <img className="apercu" src={apercu}             alt={t('images.apercuZone')} style={{ margin: 0 }} />
                   <div
                     style={{
                       position: 'absolute',
@@ -394,20 +406,20 @@ export default function Images() {
 
         <div className="zone-action">
           <button className="btn btn-primaire" onClick={lancer} disabled={enCours || !fichiers.length}>
-            {enCours ? 'Traitement…' : 'Lancer le traitement'}
+            {enCours ? t('images.traitement') : t('images.lancerTraitement')}
           </button>
           {fichiers.length > 0 && (
             <span style={{ color: 'var(--texte-doux)', fontSize: '0.85rem' }}>
-              {fichiers.length} image(s) · {formatTaille(fichiers.reduce((s, f) => s + f.size, 0))}
+              {fichiers.length} {t('images.images')} · {formatTaille(fichiers.reduce((s, f) => s + f.size, 0))}
             </span>
           )}
         </div>
         {erreur && <Message type="erreur">{erreur}</Message>}
-        <Message type="info">Tout se passe dans ton navigateur : aucune image n’est envoyée.</Message>
+        <Message type="info">{t('images.toutNavigateur')}</Message>
       </Carte>
 
       {resultats.length > 0 && (
-        <Carte titre="Résultat">
+        <Carte titre={t('images.resultat')}>
           <Resultats resultats={resultats} outil={`Images — ${ONGLETS.find((o) => o.id === onglet)?.libelle}`} onVider={() => setResultats([])} />
         </Carte>
       )}

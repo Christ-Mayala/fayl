@@ -4,6 +4,7 @@ import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { extensionDe, formatTaille, nomSansExtension } from '../lib/format';
 import { consommerFichier } from '../lib/fichierDepose';
 import { ajouterHistorique } from '../lib/historique';
+import { useT } from '../lib/i18n';
 import {
   allegerAudio,
   allegerVideo,
@@ -19,6 +20,7 @@ type OngletAudio = 'convertir' | 'alleger' | 'vocal';
 type OngletVideo = 'alleger' | 'convertir' | 'son';
 
 export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
+  const t = useT();
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [onglet, setOnglet] = useState<OngletAudio | OngletVideo>(mode === 'audio' ? 'vocal' : 'alleger');
   const [formatAudio, setFormatAudio] = useState<FormatAudio>('mp3');
@@ -61,20 +63,20 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
       const outil =
         mode === 'audio'
           ? onglet === 'vocal'
-            ? 'Vocal WhatsApp en MP3'
+            ? t('audiovocal.outilVocal')
             : onglet === 'alleger'
-            ? 'Alléger audio'
-            : 'Convertir audio'
+            ? t('audiovocal.outilAllegerAudio')
+            : t('audiovocal.outilConvertirAudio')
           : onglet === 'alleger'
-          ? 'Alléger vidéo'
+          ? t('audiovocal.outilAllegerVideo')
           : onglet === 'convertir'
-          ? 'Convertir vidéo'
-          : 'Extraire le son';
+          ? t('audiovocal.outilConvertirVideo')
+          : t('audiovocal.outilExtraireSon');
 
       for (let i = 0; i < fichiers.length; i++) {
         const f = fichiers[i];
         const base = nomSansExtension(f.name);
-        setEtat(`Traitement ${i + 1}/${fichiers.length} : ${f.name}`);
+        setEtat(`${t('audiovocal.traitement')} ${i + 1}/${fichiers.length} : ${f.name}`);
         const onP = (p: number) => setProgression(Math.round(((i + p / 100) / fichiers.length) * 100));
 
         let blob: Blob;
@@ -102,16 +104,16 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
       }
       setResultats(produits);
       setProgression(100);
-      setEtat(`Terminé en ${((performance.now() - debut) / 1000).toFixed(1)} s.`);
+      setEtat(`${t('audiovocal.termine')} ${((performance.now() - debut) / 1000).toFixed(1)} s.`);
       produits.forEach((p) => {
-        if (p.tailleAvant && p.blob.size > p.tailleAvant && outil === 'Alléger vidéo') {
-          setEtat('Le fichier allégé est plus lourd que l’original : essaie une qualité plus basse ou 360p.');
+        if (p.tailleAvant && p.blob.size > p.tailleAvant && outil === t('audiovocal.outilAllegerVideo')) {
+          setEtat(t('audiovocal.plusLourd'));
         }
       });
     } catch (e) {
-      setErreur((e as Error).message || 'Le traitement a échoué.');
+      setErreur((e as Error).message || t('audiovocal.echec'));
       ajouterHistorique({
-        outil: mode === 'audio' ? 'Audio' : 'Vidéo',
+        outil: mode === 'audio' ? t('audiovocal.audio') : t('audiovocal.video'),
         nom: fichiers[0]?.name || '',
         tailleAvant: fichiers[0]?.size || 0,
         tailleApres: 0,
@@ -125,29 +127,29 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
   const onglets =
     mode === 'audio'
       ? [
-          { id: 'vocal' as const, libelle: 'Vocal WhatsApp → MP3' },
-          { id: 'convertir' as const, libelle: 'Convertir' },
-          { id: 'alleger' as const, libelle: 'Alléger' },
+          { id: 'vocal' as const, libelle: t('audiovocal.ongletVocal') },
+          { id: 'convertir' as const, libelle: t('audiovocal.ongletConvertir') },
+          { id: 'alleger' as const, libelle: t('audiovocal.ongletAlleger') },
         ]
       : [
-          { id: 'alleger' as const, libelle: 'Alléger' },
-          { id: 'convertir' as const, libelle: 'Convertir (MP4 / WebM)' },
-          { id: 'son' as const, libelle: 'Extraire le son (MP3)' },
+          { id: 'alleger' as const, libelle: t('audiovocal.ongletAlleger') },
+          { id: 'convertir' as const, libelle: t('audiovocal.ongletConvertirMp4') },
+          { id: 'son' as const, libelle: t('audiovocal.ongletExtraireSon') },
         ];
 
   return (
     <>
       <Message type="info">
-        Le traitement audio et vidéo utilise ffmpeg dans ton navigateur. La première fois, le moteur (~30 Mo) se télécharge depuis internet, puis il est réutilisé.
+        {t('audiovocal.infoFfmpeg')}
       </Message>
 
-      <Carte titre={mode === 'audio' ? 'Audio' : 'Vidéo'} sousTitre="Dépose un ou plusieurs fichiers.">
+      <Carte titre={mode === 'audio' ? t('audiovocal.audio') : t('audiovocal.video')} sousTitre={t('audiovocal.deposerFichiers')}>
         <Onglets onglets={onglets} actif={onglet as never} onChange={(id) => setOnglet(id as never)} />
         <Dropzone
           accept={accepter}
           multiple
-          libelle={mode === 'audio' ? 'Dépose tes fichiers audio ici' : 'Dépose tes vidéos ici'}
-          aide={mode === 'audio' ? 'MP3, WAV, OGG, OPUS, M4A, AAC, AMR…' : 'MP4, WebM, MOV, MKV, AVI…'}
+          libelle={mode === 'audio' ? t('audiovocal.deposerAudio') : t('audiovocal.deposerVideo')}
+          aide={mode === 'audio' ? t('audiovocal.aideAudio') : t('audiovocal.aideVideo')}
           onFichiers={(f) => {
             setFichiers((prev) => [...prev, ...f]);
             setResultats([]);
@@ -158,7 +160,7 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
         <div className="grille-champs" style={{ marginTop: '1rem' }}>
           {mode === 'audio' && onglet === 'convertir' && (
             <label className="champ">
-              <span className="champ-etiquette">Format de sortie</span>
+              <span className="champ-etiquette">{t('audiovocal.formatSortie')}</span>
               <select value={formatAudio} onChange={(e) => setFormatAudio(e.target.value as FormatAudio)}>
                 <option value="mp3">MP3</option>
                 <option value="wav">WAV</option>
@@ -171,31 +173,31 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
           )}
           {(onglet === 'vocal' || onglet === 'alleger' || onglet === 'convertir' || (mode === 'video' && onglet === 'son')) && (
             <label className="champ">
-              <span className="champ-etiquette">Débit audio</span>
+              <span className="champ-etiquette">{t('audiovocal.debitAudio')}</span>
               <select value={debit} onChange={(e) => setDebit(e.target.value as '64' | '96' | '128' | '192')}>
-                <option value="64">64 kbps (léger)</option>
-                <option value="96">96 kbps</option>
-                <option value="128">128 kbps (standard)</option>
-                <option value="192">192 kbps (qualité)</option>
+                <option value="64">{t('audiovocal.debit64')}</option>
+                <option value="96">{t('audiovocal.debit96')}</option>
+                <option value="128">{t('audiovocal.debit128')}</option>
+                <option value="192">{t('audiovocal.debit192')}</option>
               </select>
             </label>
           )}
           {mode === 'video' && onglet === 'alleger' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Hauteur maximale</span>
+                <span className="champ-etiquette">{t('audiovocal.hauteurMax')}</span>
                 <select value={hauteurMax} onChange={(e) => setHauteurMax(Number(e.target.value) as 360 | 720 | 1080)}>
-                  <option value={360}>360p (petit)</option>
-                  <option value={720}>720p (recommandé)</option>
-                  <option value={1080}>1080p</option>
+                  <option value={360}>{t('audiovocal.p360')}</option>
+                  <option value={720}>{t('audiovocal.p720')}</option>
+                  <option value={1080}>{t('audiovocal.p1080')}</option>
                 </select>
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Compression</span>
+                <span className="champ-etiquette">{t('audiovocal.compression')}</span>
                 <select value={qualiteVideo} onChange={(e) => setQualiteVideo(e.target.value as 'petite' | 'moyenne' | 'haute')}>
-                  <option value="petite">Petite taille</option>
-                  <option value="moyenne">Équilibré</option>
-                  <option value="haute">Haute qualité</option>
+                  <option value="petite">{t('audiovocal.petiteTaille')}</option>
+                  <option value="moyenne">{t('audiovocal.equilibre')}</option>
+                  <option value="haute">{t('audiovocal.hauteQualite')}</option>
                 </select>
               </label>
             </>
@@ -203,18 +205,18 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
           {mode === 'video' && onglet === 'convertir' && (
             <>
               <label className="champ">
-                <span className="champ-etiquette">Format</span>
+                <span className="champ-etiquette">{t('audiovocal.format')}</span>
                 <select value={formatVideo} onChange={(e) => setFormatVideo(e.target.value as FormatVideo)}>
                   <option value="mp4">MP4 (H.264)</option>
                   <option value="webm">WebM (VP8)</option>
                 </select>
               </label>
               <label className="champ">
-                <span className="champ-etiquette">Qualité</span>
+                <span className="champ-etiquette">{t('audiovocal.qualite')}</span>
                 <select value={qualiteVideo} onChange={(e) => setQualiteVideo(e.target.value as 'petite' | 'moyenne' | 'haute')}>
-                  <option value="petite">Petite</option>
-                  <option value="moyenne">Moyenne</option>
-                  <option value="haute">Haute</option>
+                  <option value="petite">{t('audiovocal.petite')}</option>
+                  <option value="moyenne">{t('audiovocal.moyenne')}</option>
+                  <option value="haute">{t('audiovocal.haute')}</option>
                 </select>
               </label>
             </>
@@ -222,12 +224,12 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
         </div>
 
         {mode === 'audio' && onglet === 'vocal' && fichiers.length > 0 && !fichiers.every(estVocal) && (
-          <Message type="avertissement">Certains fichiers ne ressemblent pas à des vocaux (opus/ogg/m4a). La conversion reste possible.</Message>
+          <Message type="avertissement">{t('audiovocal.fichiersNonVocaux')}</Message>
         )}
 
         <div className="zone-action">
           <button className="btn btn-primaire" onClick={lancer} disabled={enCours || !fichiers.length}>
-            {enCours ? 'Traitement en cours…' : mode === 'audio' ? 'Convertir l’audio' : 'Traiter la vidéo'}
+            {enCours ? t('audiovocal.traitementEnCours') : mode === 'audio' ? t('audiovocal.convertirAudio') : t('audiovocal.traiterVideo')}
           </button>
         </div>
         {enCours && (
@@ -243,11 +245,11 @@ export default function AudioVideo({ mode }: { mode: 'audio' | 'video' }) {
       </Carte>
 
       {resultats.length > 0 && (
-        <Carte titre="Résultat">
+        <Carte titre={t('audiovocal.resultat')}>
           <p style={{ color: 'var(--texte-doux)', fontSize: '0.86rem' }}>
             {resultats.map((r) => `${r.nom} : ${formatTaille(r.tailleAvant || 0)} → ${formatTaille(r.blob.size)}`).join(' · ')}
           </p>
-          <Resultats resultats={resultats} outil={mode === 'audio' ? 'Audio' : 'Vidéo'} onVider={() => setResultats([])} />
+          <Resultats resultats={resultats} outil={mode === 'audio' ? t('audiovocal.audio') : t('audiovocal.video')} onVider={() => setResultats([])} />
         </Carte>
       )}
     </>

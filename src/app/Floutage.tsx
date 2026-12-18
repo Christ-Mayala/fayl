@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '../lib/i18n';
 import { Carte, Dropzone, Message, Onglets } from '../composants';
 import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { consommerFichier } from '../lib/fichierDepose';
@@ -23,6 +24,7 @@ interface Zone {
 }
 
 export default function Floutage() {
+  const t = useT();
   const [onglet, setOnglet] = useState<Onglet>('flouter');
 
   // --- Floutage ---
@@ -121,7 +123,8 @@ export default function Floutage() {
       setPageIndex(0);
       setImage(pages[0]);
     } catch (e) {
-      setErreur((e as Error).message || 'Lecture du PDF impossible.');
+      setErreur((e as Error).message || t('floutage.lecturePdfImpossible'));
+
     } finally {
       setEnCours(false);
     }
@@ -147,7 +150,8 @@ export default function Floutage() {
   const appliquerFlou = async () => {
     if (!image) return;
     if (!zone) {
-      setErreur('Trace un rectangle sur l’image pour choisir la zone à flouter.');
+      setErreur(t('floutage.traceRectangle'));
+
       return;
     }
     setErreur('');
@@ -180,7 +184,8 @@ export default function Floutage() {
         ]);
       }
     } catch (e) {
-      setErreur((e as Error).message || 'Floutage impossible.');
+      setErreur((e as Error).message || t('floutage.floutageImpossible'));
+
     } finally {
       setEnCours(false);
     }
@@ -200,7 +205,8 @@ export default function Floutage() {
       setSujet(val('Sujet'));
       setMotsCles(val('Mots-clés'));
     } catch (e) {
-      setErreur((e as Error).message || 'Analyse impossible.');
+      setErreur((e as Error).message || t('floutage.analyseImpossible'));
+
     }
   };
 
@@ -220,12 +226,14 @@ export default function Floutage() {
         const extSortie = ext === 'png' ? 'png' : ext === 'webp' ? 'webp' : 'jpg';
         nom = `${nomSansExtension(fichierMeta.name)}-sans-metadonnees.${extSortie}`;
       } else {
-        throw new Error('Format non pris en charge pour l’effacement des métadonnées.');
+        throw new Error(t('floutage.formatNonPrisEnCharge'));
+
       }
       setResultats([{ nom, blob, tailleAvant: fichierMeta.size }]);
       await analyser(new File([blob], nom, { type: blob.type }));
     } catch (e) {
-      setErreur((e as Error).message || 'Effacement impossible.');
+      setErreur((e as Error).message || t('floutage.effacementImpossible'));
+
     } finally {
       setEnCours(false);
     }
@@ -241,7 +249,8 @@ export default function Floutage() {
       setResultats([{ nom, blob, tailleAvant: fichierMeta.size }]);
       await analyser(new File([blob], nom, { type: 'application/pdf' }));
     } catch (e) {
-      setErreur((e as Error).message || 'Modification impossible.');
+      setErreur((e as Error).message || t('floutage.modificationImpossible'));
+
     } finally {
       setEnCours(false);
     }
@@ -251,11 +260,11 @@ export default function Floutage() {
 
   return (
     <>
-      <Carte titre="Floutage et métadonnées" sousTitre="Masque une zone sensible ou nettoie les informations cachées de tes fichiers.">
+      <Carte titre={t('floutage.titre')} sousTitre={t('floutage.sousTitre')}>
         <Onglets
           onglets={[
-            { id: 'flouter', libelle: 'Flouter une zone' },
-            { id: 'metadonnees', libelle: 'Métadonnées' },
+            { id: 'flouter', libelle: t('floutage.ongletFlouter') },
+            { id: 'metadonnees', libelle: t('floutage.ongletMetadonnees') },
           ]}
           actif={onglet}
           onChange={setOnglet}
@@ -266,8 +275,8 @@ export default function Floutage() {
             {!image ? (
               <Dropzone
                 accept="image/*,application/pdf,.pdf"
-                libelle="Dépose une image ou un PDF ici"
-                aide="Puis trace un rectangle sur la zone à masquer (le PDF est converti en images)"
+                libelle={t('floutage.deposerImagePdf')}
+                aide={t('floutage.aideFlou')}
                 onFichiers={(f) => {
                   if (f[0]) chargerPourFlou(f[0]);
                 }}
@@ -280,12 +289,12 @@ export default function Floutage() {
                     {formatTaille(pdfSource ? pdfSource.size : image.size)}
                   </span>
                   <button className="btn btn-fantome btn-petit" onClick={reinitialiserFlou} type="button">
-                    Changer
+                    {t('floutage.changer')}
                   </button>
                 </div>
                 {pdfPages && pdfPages.length > 0 && (
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.86rem', color: 'var(--texte-doux)' }}>Page :</span>
+                    <span style={{ fontSize: '0.86rem', color: 'var(--texte-doux)' }}>{t('floutage.page')} :</span>
                     {pdfPages.map((_, i) => (
                       <button
                         key={i}
@@ -301,11 +310,11 @@ export default function Floutage() {
                 )}
                 {pdfSource && (
                   <Message type="info">
-                    PDF : les pages sont converties en images. Le PDF final flouté contient toutes les pages en images (texte non sélectionnable).
+                    {t('floutage.pdfInfo')}
                   </Message>
                 )}
                 <p style={{ color: 'var(--texte-doux)', fontSize: '0.88rem' }}>
-                  Trace un rectangle avec la souris ou le doigt sur la zone à flouter.
+                  {t('floutage.traceInstruction')}
                 </p>
                 <div
                   ref={zoneCadre}
@@ -331,19 +340,19 @@ export default function Floutage() {
                 </div>
                 <div className="grille-champs" style={{ marginTop: '1rem' }}>
                   <label className="champ">
-                    <span className="champ-etiquette">Force du flou : {force}</span>
+                    <span className="champ-etiquette">{t('floutage.forceFlou')} : {force}</span>
                     <input type="range" min={8} max={60} value={force} onChange={(e) => setForce(Number(e.target.value))} />
                   </label>
                   <div className="champ">
                     <span className="champ-etiquette">Zone choisie</span>
                     <span style={{ color: 'var(--texte-doux)', fontSize: '0.88rem', paddingTop: '0.5rem' }}>
-                      {zone ? `${Math.round(zone.largeur * 100)} % × ${Math.round(zone.hauteur * 100)} %` : 'Aucune — trace un rectangle'}
+                      {zone ? `${Math.round(zone.largeur * 100)} % × ${Math.round(zone.hauteur * 100)} %` : t('floutage.aucuneZone')}
                     </span>
                   </div>
                 </div>
                 <div className="zone-action">
                   <button className="btn btn-primaire" onClick={appliquerFlou} disabled={enCours || !zone}>
-                    {enCours ? 'Floutage…' : 'Flouter la zone'}
+                    {enCours ? t('floutage.floutageEnCours') : t('floutage.flouterZone')}
                   </button>
                 </div>
               </>
@@ -355,8 +364,8 @@ export default function Floutage() {
           <>
             <Dropzone
               accept="image/*,application/pdf,.pdf"
-              libelle="Dépose une image ou un PDF"
-              aide="Voir, effacer ou modifier les métadonnées (EXIF, XMP, IPTC, titre, auteur…)"
+              libelle={t('floutage.deposerImagePdfMeta')}
+              aide={t('floutage.aideMeta')}
               onFichiers={(f) => f[0] && analyser(f[0])}
             />
             {fichierMeta && (
@@ -366,13 +375,13 @@ export default function Floutage() {
             )}
             {meta && (
               <div style={{ marginTop: '0.9rem' }}>
-                <Message type="info">Type analysé : {meta.type}. L’analyse est faite sur ton appareil.</Message>
+                <Message type="info">{t('floutage.typeAnalyse')} : {meta.type}. {t('floutage.analyseAppareil')}</Message>
                 <div className="tableau-defilant">
                   <table className="tableau-historique">
                     <thead>
                       <tr>
-                        <th>Élément</th>
-                        <th>Valeur</th>
+                        <th>{t('floutage.element')}</th>
+                        <th>{t('floutage.valeur')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -387,35 +396,35 @@ export default function Floutage() {
                 </div>
                 {estPdf && (
                   <div style={{ marginTop: '1rem' }}>
-                    <strong>Modifier les métadonnées du PDF</strong>
+                    <strong>{t('floutage.modifierMetaPdf')}</strong>
                     <div className="grille-champs" style={{ marginTop: '0.5rem' }}>
                       <label className="champ">
-                        <span className="champ-etiquette">Titre</span>
+                        <span className="champ-etiquette">{t('floutage.champTitre')}</span>
                         <input type="text" value={titre} onChange={(e) => setTitre(e.target.value)} />
                       </label>
                       <label className="champ">
-                        <span className="champ-etiquette">Auteur</span>
+                        <span className="champ-etiquette">{t('floutage.auteur')}</span>
                         <input type="text" value={auteur} onChange={(e) => setAuteur(e.target.value)} />
                       </label>
                       <label className="champ">
-                        <span className="champ-etiquette">Sujet</span>
+                        <span className="champ-etiquette">{t('floutage.sujet')}</span>
                         <input type="text" value={sujet} onChange={(e) => setSujet(e.target.value)} />
                       </label>
                       <label className="champ">
-                        <span className="champ-etiquette">Mots-clés (virgules)</span>
+                        <span className="champ-etiquette">{t('floutage.motsCles')}</span>
                         <input type="text" value={motsCles} onChange={(e) => setMotsCles(e.target.value)} />
                       </label>
                     </div>
                     <div className="zone-action" style={{ marginTop: 0 }}>
                       <button className="btn btn-secondaire" onClick={modifierMeta} disabled={enCours}>
-                        Enregistrer les modifications
+                        {t('floutage.enregistrerModifications')}
                       </button>
                     </div>
                   </div>
                 )}
                 <div className="zone-action">
                   <button className="btn btn-primaire" onClick={effacerMeta} disabled={enCours}>
-                    {enCours ? 'Traitement…' : 'Effacer toutes les métadonnées'}
+                    {enCours ? t('floutage.traitement') : t('floutage.effacerToutesMeta')}
                   </button>
                 </div>
               </div>
@@ -426,10 +435,10 @@ export default function Floutage() {
       </Carte>
 
       {resultats.length > 0 && (
-        <Carte titre="Résultat">
+        <Carte titre={t('floutage.resultat')}>
           <Resultats
             resultats={resultats}
-            outil={onglet === 'flouter' ? 'Floutage de zone' : 'Métadonnées'}
+            outil={onglet === 'flouter' ? t('floutage.outilFloutage') : t('floutage.outilMetadonnees')}
             onVider={() => setResultats([])}
           />
         </Carte>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Carte, Message } from '../composants';
+import { useT } from '../lib/i18n';
 import { formatDate, formatTaille, telechargerTexte } from '../lib/format';
 import { effacerHistorique, importerHistorique, lireHistorique, type EntreeHistorique } from '../lib/historique';
 
 export default function Historique() {
+  const t = useT();
   const [liste, setListe] = useState<EntreeHistorique[]>(() => lireHistorique());
   const [filtre, setFiltre] = useState('');
 
@@ -22,12 +24,12 @@ export default function Historique() {
   return (
     <>
       <Message type="info">
-        L’historique reste dans ce navigateur. Les noms de fichiers sont remplacés par des identifiants courts; seuls l’outil, les tailles, la date et le statut sont conservés.
+        {t('historique.info')}
       </Message>
 
       <Carte
-        titre={`Dernières actions (${liste.length})`}
-          sousTitre="Identifiants courts, sans nom de fichier personnel. Données locales à cet appareil."
+        titre={`${t('historique.titrePrefix')} (${liste.length})`}
+          sousTitre={t('historique.sousTitre')}
         action={
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
             <button
@@ -36,12 +38,12 @@ export default function Historique() {
               disabled={!liste.length}
               type="button"
             >
-              Exporter (JSON)
+              {t('historique.exporter')}
             </button>
             <button
               className="btn btn-danger btn-petit"
               onClick={() => {
-                if (confirm('Effacer tout l’historique de cet appareil ?')) {
+                if (confirm(t('historique.effacerConfirm'))) {
                   effacerHistorique();
                   setListe([]);
                 }
@@ -49,31 +51,31 @@ export default function Historique() {
               disabled={!liste.length}
               type="button"
             >
-              Effacer
+              {t('historique.effacer')}
             </button>
           </div>
         }
       >
         <input
           type="search"
-          placeholder="Filtrer par outil ou identifiant court…"
+          placeholder={t('historique.filtrer')}
           value={filtre}
           onChange={(e) => setFiltre(e.target.value)}
           style={{ maxWidth: 360, marginBottom: '1rem' }}
         />
         {filtres.length === 0 ? (
-          <p style={{ color: 'var(--texte-doux)', margin: 0 }}>Aucune action enregistrée pour le moment.</p>
+          <p style={{ color: 'var(--texte-doux)', margin: 0 }}>{t('historique.aucuneAction')}</p>
         ) : (
           <div className="tableau-defilant">
             <table className="tableau-historique">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Outil</th>
-                  <th>Identifiant du fichier</th>
-                  <th>Avant</th>
-                  <th>Après</th>
-                  <th>Statut</th>
+                  <th>{t('historique.date')}</th>
+                  <th>{t('historique.outil')}</th>
+                  <th>{t('historique.identifiant')}</th>
+                  <th>{t('historique.avant')}</th>
+                  <th>{t('historique.apres')}</th>
+                  <th>{t('historique.statut')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,7 +88,7 @@ export default function Historique() {
                     <td>{formatTaille(h.tailleApres)}</td>
                     <td>
                       <span style={{ color: h.statut === 'succes' ? 'var(--succes)' : 'var(--erreur)', fontWeight: 600 }}>
-                        {h.statut === 'succes' ? 'Réussi' : 'Échec'}
+                        {h.statut === 'succes' ? t('historique.reussi') : t('historique.echec')}
                       </span>
                     </td>
                   </tr>
@@ -97,7 +99,7 @@ export default function Historique() {
         )}
       </Carte>
 
-      <Carte titre="Réimporter un historique" sousTitre="Utile après avoir changé d’appareil.">
+      <Carte titre={t('historique.reimporter')} sousTitre={t('historique.reimporterSousTitre')}>
         <input
           type="file"
           accept="application/json,.json"
@@ -121,7 +123,7 @@ export default function Historique() {
               importerHistorique(propre);
               setListe(lireHistorique());
             } catch {
-              alert('Fichier JSON invalide.');
+              alert(t('historique.fichierInvalide'));
             }
             e.target.value = '';
           }}

@@ -6,6 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { Carte, Dropzone, Message } from '../composants';
+import { useT } from '../lib/i18n';
 import { consommerFichier } from '../lib/fichierDepose';
 import { extensionDe, formatTaille, lireDataUrl } from '../lib/format';
 import { reglageDefaut, enregistrerReglageDefaut } from '../lib/preferences';
@@ -44,6 +45,7 @@ const tableauVersHtml = (texte: string, ext: string): string => {
 };
 
 export default function Lecture() {
+  const t = useT();
   const [fichier, setFichier] = useState<File | null>(null);
   const [html, setHtml] = useState('');
   const [texteBrut, setTexteBrut] = useState('');
@@ -101,7 +103,7 @@ export default function Lecture() {
         .filter((e) => !e.dir)
         .map((e) => ({ nom: e.name, taille: (e as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize || 0 }));
       setZipEntrees(entrees);
-      setHtml(`<p>Archive ZIP : <strong>${entrees.length}</strong> fichier(s). Choisis un fichier texte à gauche pour le lire.</p>`);
+      setHtml(`<p>Archive ZIP : <strong>${entrees.length}</strong> ${t('lecture.fichierS')}. ${t('lecture.choisirFichierZip')}.</p>`);
       return;
     }
     const texte = await f.text();
@@ -138,7 +140,8 @@ export default function Lecture() {
     try {
       await chargerHtml(f, f.name);
     } catch (e) {
-      setErreur((e as Error).message || 'Lecture du fichier impossible.');
+      setErreur((e as Error).message || t('lecture.lectureFichierImpossible'));
+
       setHtml('');
     } finally {
       setChargement(false);
@@ -181,7 +184,8 @@ export default function Lecture() {
           await page.render({ canvasContext: ctx, viewport }).promise;
         }
       } catch (e) {
-        if (!annule) setErreur('Ce PDF ne peut pas être affiché (chiffré ou corrompu).');
+        if (!annule) setErreur(t('lecture.pdfNonAffichable'));
+
       } finally {
         if (!annule) setChargement(false);
       }
@@ -233,10 +237,10 @@ export default function Lecture() {
 
   return (
     <>
-      <Carte titre="Lecture universelle" sousTitre="Ouvre presque n'importe quel fichier directement dans ton navigateur.">
+      <Carte titre={t('lecture.titre')} sousTitre={t('lecture.sousTitre')}>
         <Dropzone
-          libelle="Dépose un fichier à lire"
-          aide="texte, Markdown, code, JSON, XML, CSV, HTML, Word, Excel, OpenDocument, EPUB, ZIP, image, PDF"
+          libelle={t('lecture.deposerFichier')}
+          aide={t('lecture.aideFormats')}
           onFichiers={(f) => f[0] && charger(f[0])}
         />
         {fichier && (
@@ -245,7 +249,7 @@ export default function Lecture() {
           </p>
         )}
         {erreur && <Message type="erreur">{erreur}</Message>}
-        {chargement && <Message type="info">Chargement du document…</Message>}
+        {chargement && <Message type="info">{t('lecture.chargementDocument')}</Message>}
       </Carte>
 
       {fichier && !erreur && (html || imageUrl || estPdf || zipEntrees.length > 0) && (
@@ -253,7 +257,7 @@ export default function Lecture() {
           <Carte>
             <div className="lecture-barre">
               <label>
-                Taille du texte
+{t('lecture.tailleTexte')}
                 <input
                   type="range"
                   min={13}
@@ -268,25 +272,25 @@ export default function Lecture() {
                 <span>{taille} px</span>
               </label>
               <label>
-                Thème
+{t('lecture.theme')}
                 <select value={theme} onChange={(e) => setTheme(e.target.value as 'clair' | 'sombre' | 'sepia')}>
-                  <option value="clair">Clair</option>
-                  <option value="sepia">Sépia</option>
-                  <option value="sombre">Sombre</option>
+                  <option value="clair">{t('lecture.clair')}</option>
+                  <option value="sepia">{t('lecture.sepia')}</option>
+                  <option value="sombre">{t('lecture.sombre')}</option>
                 </select>
               </label>
               {!estPdf && !imageUrl && (
                 <label style={{ flex: 1, minWidth: 180 }}>
-                  Rechercher
-                  <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Mot dans le document…" />
+{t('lecture.rechercher')}
+                  <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={t('lecture.placeholderRecherche')} />
                 </label>
               )}
-              {estPdf && <span style={{ color: 'var(--texte-doux)' }}>{pagesPdf} page(s)</span>}
+              {estPdf && <span style={{ color: 'var(--texte-doux)' }}>{pagesPdf} {t('lecture.pages')}</span>}
             </div>
 
             {zipEntrees.length > 0 && (
               <div style={{ marginBottom: '1rem' }}>
-                <strong>Fichiers du ZIP</strong>
+                <strong>{t('lecture.fichiersZip')}</strong>
                 <ul className="sommaire" style={{ maxHeight: 200, marginTop: '0.5rem' }}>
                   {zipEntrees.map((e) => (
                     <li key={e.nom}>
@@ -304,7 +308,8 @@ export default function Lecture() {
                               const contenu = await f.async('blob');
                               await chargerHtml(new File([contenu], e.nom), e.nom);
                             } catch {
-                              setErreur('Lecture impossible.');
+                              setErreur(t('lecture.lectureImpossible'));
+
                             } finally {
                               setChargement(false);
                             }
@@ -317,7 +322,8 @@ export default function Lecture() {
                               setChargement(false);
                             }
                           } else {
-                            setErreur(`Format .${ext || '?'} non lisible dans le ZIP.`);
+                            setErreur(`${t('lecture.formatNonLisible')} .${ext || '?'} ${t('lecture.dansZip')}`);
+
                           }
                         }}
                       >
@@ -342,7 +348,7 @@ export default function Lecture() {
           </Carte>
 
           {plan.length > 1 && !estPdf && !imageUrl && (
-            <Carte titre="Plan" sousTitre="Clique sur un titre pour y aller.">
+                          <Carte titre={t('lecture.plan')} sousTitre={t('lecture.cliqueTitre')}>
               <ul className="sommaire">
                 {plan.map((p) => (
                   <li key={p.id}>
@@ -354,7 +360,7 @@ export default function Lecture() {
                         document.getElementById(p.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }}
                     >
-                      {p.texte || '(sans titre)'}
+                      {p.texte || t('lecture.sansTitre')}
                     </a>
                   </li>
                 ))}

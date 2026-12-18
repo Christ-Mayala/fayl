@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { useT } from '../lib/i18n';
 import { Carte, Dropzone, ListeFichiers, Message, Onglets } from '../composants';
 import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { consommerFichier } from '../lib/fichierDepose';
@@ -18,17 +19,21 @@ import {
 
 type Onglet = 'fusionner' | 'diviser' | 'extraire' | 'compresser' | 'reorganiser' | 'images' | 'infos';
 
-const ONGLETS: { id: Onglet; libelle: string }[] = [
-  { id: 'fusionner', libelle: 'Fusionner' },
-  { id: 'diviser', libelle: 'Diviser' },
-  { id: 'extraire', libelle: 'Extraire des pages' },
-  { id: 'compresser', libelle: 'Compresser' },
-  { id: 'reorganiser', libelle: 'Réorganiser' },
-  { id: 'images', libelle: 'Image en PDF' },
-  { id: 'infos', libelle: 'Retirer les infos cachées' },
-];
+function creerOnglets(t: (k: string) => string): { id: Onglet; libelle: string }[] {
+  return [
+    { id: 'fusionner', libelle: t('pdf.ongletFusionner') },
+    { id: 'diviser', libelle: t('pdf.ongletDiviser') },
+    { id: 'extraire', libelle: t('pdf.ongletExtraire') },
+    { id: 'compresser', libelle: t('pdf.ongletCompresser') },
+    { id: 'reorganiser', libelle: t('pdf.ongletReorganiser') },
+    { id: 'images', libelle: t('pdf.ongletImages') },
+    { id: 'infos', libelle: t('pdf.ongletInfos') },
+  ];
+}
 
 export default function Pdf() {
+  const t = useT();
+  const ONGLETS = creerOnglets(t);
   const [onglet, setOnglet] = useState<Onglet>('fusionner');
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [selection, setSelection] = useState('1-2');
@@ -74,7 +79,7 @@ export default function Pdf() {
 
   const lancer = async () => {
     if (!fichiers.length) {
-      setErreur('Dépose au moins un fichier.');
+      setErreur(t('pdf.deposerAuMoinsUn'));
       return;
     }
     setErreur('');
@@ -112,7 +117,7 @@ export default function Pdf() {
         }
         case 'images': {
           const images = fichiers.filter((x) => x.type.startsWith('image/'));
-          if (!images.length) throw new Error('Dépose au moins une image.');
+          if (!images.length) throw new Error(t('pdf.deposerAuMoinsUneImage'));
           const blob = await imagesEnPdf(images, formatPage);
           produits.push({ nom: 'images-fayl.pdf', blob, tailleAvant });
           break;
@@ -125,7 +130,7 @@ export default function Pdf() {
       }
       setResultats(produits);
     } catch (e) {
-      setErreur((e as Error).message || 'Le traitement du PDF a échoué.');
+      setErreur((e as Error).message || t('pdf.traitementEchoue'));
     } finally {
       setEnCours(false);
     }
@@ -133,16 +138,16 @@ export default function Pdf() {
 
   return (
     <>
-      <Carte titre="PDF" sousTitre="Fusionne, divise, compresse et nettoie tes PDF dans ton navigateur.">
+      <Carte titre={t('pdf.titre')} sousTitre={t('pdf.sousTitre')}>
         <Onglets onglets={ONGLETS} actif={onglet} onChange={setOnglet} />
         <Dropzone
           accept={accept}
           multiple={multiple}
-          libelle={onglet === 'images' ? 'Dépose tes images ici' : onglet === 'fusionner' ? 'Dépose plusieurs PDF ici' : 'Dépose ton PDF ici'}
-          aide={onglet === 'images' ? 'Une image par page' : 'Fichiers PDF'}
+          libelle={onglet === 'images' ? t('pdf.deposerImages') : onglet === 'fusionner' ? t('pdf.deposerPlusieursPdf') : t('pdf.deposerPdf')}
+          aide={onglet === 'images' ? t('pdf.uneImageParPage') : t('pdf.fichiersPdf')}
           onFichiers={(f) => {
             const bons = onglet === 'images' ? f.filter((x) => x.type.startsWith('image/')) : f.filter((x) => x.type === 'application/pdf' || /\.pdf$/i.test(x.name));
-            if (!bons.length) setErreur(onglet === 'images' ? 'Aucune image reconnue.' : 'Aucun PDF reconnu.');
+            if (!bons.length) setErreur(onglet === 'images' ? t('pdf.aucuneImageReconnue') : t('pdf.aucunPdfReconnu'));
             setFichiers((prev) => (multiple ? [...prev, ...bons] : bons.slice(0, 1)));
             setResultats([]);
           }}
@@ -151,37 +156,37 @@ export default function Pdf() {
 
         <div className="grille-champs" style={{ marginTop: '1rem' }}>
           {totalPages !== null && onglet !== 'images' && onglet !== 'fusionner' && (
-            <Message type="info">Ce PDF contient {totalPages} page(s).</Message>
+            <Message type="info">{t('pdf.contientPagesPrefix')} {totalPages} {t('pdf.contientPagesSuffix')}</Message>
           )}
           {onglet === 'extraire' && (
             <label className="champ">
-              <span className="champ-etiquette">Pages à garder</span>
-              <input type="text" value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Ex. 1-3, 5, 8" />
-              <span className="champ-aide">Sépare par des virgules, utilise un tiret pour une plage.</span>
+              <span className="champ-etiquette">{t('pdf.pagesAGarder')}</span>
+              <input type="text" value={selection} onChange={(e) => setSelection(e.target.value)} placeholder={t('pdf.placeholderPages')} />
+              <span className="champ-aide">{t('pdf.aidePages')}</span>
             </label>
           )}
           {onglet === 'compresser' && (
             <label className="champ">
-              <span className="champ-etiquette">Niveau de compression</span>
+              <span className="champ-etiquette">{t('pdf.niveauCompression')}</span>
               <select value={niveau} onChange={(e) => setNiveau(e.target.value as 'leger' | 'fort')}>
-                <option value="leger">Léger — sans perte (texte conservé)</option>
-                <option value="fort">Fort — pages en images (texte non sélectionnable)</option>
+                <option value="leger">{t('pdf.leger')}</option>
+                <option value="fort">{t('pdf.fort')}</option>
               </select>
             </label>
           )}
           {onglet === 'reorganiser' && (
             <label className="champ">
-              <span className="champ-etiquette">Nouvel ordre des pages</span>
-              <input type="text" value={ordre} onChange={(e) => setOrdre(e.target.value)} placeholder="Ex. 3, 1, 2" />
-              <span className="champ-aide">Indique les numéros de pages dans l’ordre souhaité. Tu peux retirer des pages en les omettant.</span>
+              <span className="champ-etiquette">{t('pdf.nouvelOrdre')}</span>
+              <input type="text" value={ordre} onChange={(e) => setOrdre(e.target.value)} placeholder={t('pdf.placeholderOrdre')} />
+              <span className="champ-aide">{t('pdf.aideOrdre')}</span>
             </label>
           )}
           {onglet === 'images' && (
             <label className="champ">
-              <span className="champ-etiquette">Format de page</span>
+              <span className="champ-etiquette">{t('pdf.formatPage')}</span>
               <select value={formatPage} onChange={(e) => setFormatPage(e.target.value as 'a4' | 'auto')}>
-                <option value="a4">A4 (marges blanches)</option>
-                <option value="auto">Taille de chaque image</option>
+                <option value="a4">{t('pdf.a4')}</option>
+                <option value="auto">{t('pdf.tailleImage')}</option>
               </select>
             </label>
           )}
@@ -189,21 +194,21 @@ export default function Pdf() {
 
         <div className="zone-action">
           <button className="btn btn-primaire" onClick={lancer} disabled={enCours || !fichiers.length}>
-            {enCours ? 'Traitement…' : 'Lancer le traitement'}
+            {enCours ? t('pdf.traitement') : t('pdf.lancerTraitement')}
           </button>
           <Link to="/app/lecture" className="btn btn-fantome btn-petit">
-            Lire un PDF
+            {t('pdf.lirePdf')}
           </Link>
         </div>
         {erreur && <Message type="erreur">{erreur}</Message>}
       </Carte>
 
       {resultats.length > 0 && (
-        <Carte titre="Résultat">
+        <Carte titre={t('pdf.resultat')}>
           <p style={{ color: 'var(--texte-doux)', fontSize: '0.86rem' }}>
             {resultats.map((r) => `${r.nom} : ${formatTaille(r.tailleAvant || 0)} → ${formatTaille(r.blob.size)}`).join(' · ')}
           </p>
-          <Resultats resultats={resultats} outil={`PDF — ${ONGLETS.find((o) => o.id === onglet)?.libelle}`} onVider={() => setResultats([])} />
+          <Resultats resultats={resultats} outil={`${t('pdf.outil')} — ${ONGLETS.find((o) => o.id === onglet)?.libelle}`} onVider={() => setResultats([])} />
         </Carte>
       )}
     </>
