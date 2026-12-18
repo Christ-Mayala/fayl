@@ -1,5 +1,4 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import * as Sentry from '@sentry/react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface Props {
@@ -21,8 +20,22 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(erreur: Error, info: ErrorInfo) {
     // eslint-disable-next-line no-console
     console.error('Fayl ErrorBoundary:', erreur, info);
-    if (import.meta.env.VITE_SENTRY_DSN) {
-      Sentry.captureException(erreur, { extra: { componentStack: info.componentStack } });
+    // Rapport vers l'API Fayl (email / Telegram / WhatsApp) — silencieux si échec.
+    try {
+      const apiBase = import.meta.env.VITE_API_URL || '/api/v1/fayl';
+      fetch(`${apiBase.replace(/\/$/, '')}/erreurs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: erreur?.message || 'Erreur inconnue',
+          stack: erreur?.stack,
+          url: typeof window !== 'undefined' ? window.location.href : '',
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+          fatal: false,
+        }),
+      }).catch(() => {});
+    } catch {
+      // ignore
     }
   }
 
