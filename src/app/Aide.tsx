@@ -77,9 +77,9 @@ const AIDES: { id: string; titre: string; chemin: string; astuces: string[] }[] 
     titre: 'Office',
     chemin: '/app/office',
     astuces: [
-      'Word, Excel et PowerPoint vers PDF, et PDF vers Word : ton accord est demandé avant chaque transmission au service Fayl.',
-      'Tu dois cocher l’accord à chaque fichier : le document est supprimé aussitôt après la conversion.',
-      'La disponibilité des conversions dépend de LibreOffice et de pdf2docx configurés pour le service Fayl.',
+      'Word (.docx) et Excel (.xlsx, .xls) sont convertis en PDF directement dans le navigateur, sans envoi au serveur.',
+      'PDF vers Word passe encore par le service Fayl : ton accord est demandé avant la transmission.',
+      'Les formats non supportés (PowerPoint, ODF) sont retirés de la liste pour éviter les échecs.',
     ],
   },
   {
@@ -134,8 +134,8 @@ export default function Aide() {
       </div>
       <Carte titre="Confidentialité" sousTitre="Le rappel essentiel.">
         <p style={{ margin: 0, color: 'var(--texte-doux)', fontSize: '0.92rem' }}>
-          Tous les outils locaux traitent tes fichiers dans ton navigateur : rien n’est envoyé. Seules les conversions Office
-          passent par l’API Fayl, après ton accord explicite, puis le fichier est supprimé immédiatement. L’historique et les
+          La conversion Word/Excel vers PDF se fait dans ton navigateur : rien n’est envoyé. Seule la conversion PDF vers Word
+          passe par l’API Fayl, après ton accord explicite, puis le fichier est supprimé immédiatement. L’historique et les
           pipelines restent dans le stockage de ton appareil et ne contiennent jamais le fichier.
         </p>
       </Carte>
