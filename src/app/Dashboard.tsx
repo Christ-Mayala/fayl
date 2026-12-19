@@ -6,7 +6,7 @@ import { IconeOutil } from '../composants/icones';
 import { CATALOGUE_OUTILS } from '../lib/catalogue';
 import { deposerFichier } from '../lib/fichierDepose';
 import { formatDate, formatTaille, typeDeFichier } from '../lib/format';
-import { lireHistorique, type EntreeHistorique } from '../lib/historique';
+import { chargerHistorique, lireHistorique, type EntreeHistorique } from '../lib/historique';
 import { utiliserInstallation } from '../lib/pwa';
 import { useAuth } from '../lib/auth';
 import { useT } from '../lib/i18n';
@@ -29,6 +29,7 @@ export default function Dashboard() {
   const { peutInstaller, installer, installe } = utiliserInstallation();
   const [recherche, setRecherche] = useState('');
   const [historique, setHistorique] = useState<EntreeHistorique[]>(() => lireHistorique());
+  useEffect(() => { chargerHistorique().then(setHistorique); }, []);
   const photoRef = useRef<HTMLInputElement>(null);
   const [messagePhoto, setMessagePhoto] = useState('');
 

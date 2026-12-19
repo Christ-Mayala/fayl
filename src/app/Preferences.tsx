@@ -4,7 +4,7 @@ import { Carte, Champ, Message } from '../composants';
 import { apiMajProfil } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatTaille } from '../lib/format';
-import { effacerHistorique, importerHistorique, lireHistorique } from '../lib/historique';
+import { chargerHistorique, effacerHistorique, importerHistorique, lireHistorique } from '../lib/historique';
 import { lireCvs } from '../outils/cv';
 import { telechargerTexte } from '../lib/format';
 import { lirePreferences } from '../lib/preferences';
@@ -20,6 +20,7 @@ export default function Preferences() {
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [tailleHistorique, setTailleHistorique] = useState(() => lireHistorique().length);
+  useEffect(() => { chargerHistorique().then((l) => setTailleHistorique(l.length)); }, []);
   const [messageDonnees, setMessageDonnees] = useState('');
   const [erreurDonnees, setErreurDonnees] = useState('');
 

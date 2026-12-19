@@ -8,6 +8,8 @@ export interface EntreeHistorique {
   statut: 'succes' | 'echec';
 }
 
+import { idbSet, migrerCle } from './stockageIdb';
+
 const CLE = 'fayl_historique';
 const MAX = 200;
 
@@ -36,6 +38,23 @@ export const lireHistorique = (): EntreeHistorique[] => {
   }
 };
 
+export const chargerHistorique = async (): Promise<EntreeHistorique[]> => {
+  const brut = await migrerCle(CLE);
+  try {
+    const liste = brut ? (JSON.parse(brut) as EntreeHistorique[]) : [];
+    if (!Array.isArray(liste)) return [];
+    const protege = nomsCourts(liste);
+    if (brut && JSON.stringify(protege) !== brut) {
+      const s = JSON.stringify(protege);
+      try { localStorage.setItem(CLE, s); } catch { /* ignore */ }
+      await idbSet(CLE, s);
+    }
+    return protege;
+  } catch {
+    return [];
+  }
+};
+
 export const ajouterHistorique = (entree: Omit<EntreeHistorique, 'id' | 'date'>): EntreeHistorique => {
   const complete: EntreeHistorique = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -48,21 +67,22 @@ export const ajouterHistorique = (entree: Omit<EntreeHistorique, 'id' | 'date'>)
   };
   complete.nom = nomCourt(complete.id, entree.nom);
   const liste = [complete, ...lireHistorique()].slice(0, MAX);
-  try {
-    localStorage.setItem(CLE, JSON.stringify(liste));
-  } catch {
-    // stockage plein : on ignore
-  }
+  const serialise = JSON.stringify(liste);
+  try { localStorage.setItem(CLE, serialise); } catch { /* ignore */ }
+  void idbSet(CLE, serialise);
   window.dispatchEvent(new CustomEvent('fayl:historique'));
   return complete;
 };
 
 export const effacerHistorique = () => {
-  localStorage.removeItem(CLE);
+  try { localStorage.removeItem(CLE); } catch { /* ignore */ }
+  void idbSet(CLE, '[]');
   window.dispatchEvent(new CustomEvent('fayl:historique'));
 };
 
 export const importerHistorique = (liste: EntreeHistorique[]) => {
-  localStorage.setItem(CLE, JSON.stringify(nomsCourts(liste.slice(0, MAX))));
+  const serialise = JSON.stringify(nomsCourts(liste.slice(0, MAX)));
+  try { localStorage.setItem(CLE, serialise); } catch { /* ignore */ }
+  void idbSet(CLE, serialise);
   window.dispatchEvent(new CustomEvent('fayl:historique'));
 };

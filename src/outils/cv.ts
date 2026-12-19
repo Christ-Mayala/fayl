@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { idbGet, idbSet, migrerCle } from '../lib/stockageIdb';
 
 export interface Experience {
   poste: string;
@@ -70,9 +71,8 @@ export const cvVide = (): CvData => ({
   modifieLe: new Date().toISOString(),
 });
 
-export const lireCvs = (): CvData[] => {
+const normaliserCvs = (brut: string | null): CvData[] => {
   try {
-    const brut = localStorage.getItem(CLE);
     const liste = brut ? (JSON.parse(brut) as CvData[]) : [];
     return Array.isArray(liste) ? liste.map((cv) => ({
       ...cv,
@@ -86,19 +86,30 @@ export const lireCvs = (): CvData[] => {
   }
 };
 
-export const sauvegarderCv = (cv: CvData): CvData[] => {
-  const liste = lireCvs();
+export const lireCvs = (): CvData[] => normaliserCvs((() => { try { return localStorage.getItem(CLE); } catch { return null; } })());
+
+export const chargerCvs = async (): Promise<CvData[]> => {
+  const brut = await migrerCle(CLE);
+  return normaliserCvs(brut);
+};
+
+export const sauvegarderCv = async (cv: CvData): Promise<CvData[]> => {
+  const liste = await chargerCvs();
   const avecDate = { ...cv, modifieLe: new Date().toISOString() };
   const i = liste.findIndex((c) => c.id === cv.id);
   if (i >= 0) liste[i] = avecDate;
   else liste.unshift(avecDate);
-  localStorage.setItem(CLE, JSON.stringify(liste));
+  const serialise = JSON.stringify(liste);
+  try { localStorage.setItem(CLE, serialise); } catch { /* ignore */ }
+  await idbSet(CLE, serialise);
   return liste;
 };
 
-export const supprimerCv = (id: string): CvData[] => {
-  const liste = lireCvs().filter((c) => c.id !== id);
-  localStorage.setItem(CLE, JSON.stringify(liste));
+export const supprimerCv = async (id: string): Promise<CvData[]> => {
+  const liste = (await chargerCvs()).filter((c) => c.id !== id);
+  const serialise = JSON.stringify(liste);
+  try { localStorage.setItem(CLE, serialise); } catch { /* ignore */ }
+  await idbSet(CLE, serialise);
   return liste;
 };
 

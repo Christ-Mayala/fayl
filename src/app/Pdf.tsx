@@ -140,6 +140,7 @@ export default function Pdf() {
     <>
       <Carte titre={t('pdf.titre')} sousTitre={t('pdf.sousTitre')}>
         <Onglets onglets={ONGLETS} actif={onglet} onChange={setOnglet} />
+        <Message type="info">{t('pdf.fidelite')}</Message>
         <Dropzone
           accept={accept}
           multiple={multiple}

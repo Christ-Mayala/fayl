@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Carte, Message } from '../composants';
 import { useT } from '../lib/i18n';
 import { formatDate, formatTaille, telechargerTexte } from '../lib/format';
-import { effacerHistorique, importerHistorique, lireHistorique, type EntreeHistorique } from '../lib/historique';
+import { chargerHistorique, effacerHistorique, importerHistorique, lireHistorique, type EntreeHistorique } from '../lib/historique';
 
 export default function Historique() {
   const t = useT();
   const [liste, setListe] = useState<EntreeHistorique[]>(() => lireHistorique());
+  useEffect(() => { chargerHistorique().then(setListe); }, []);
   const [filtre, setFiltre] = useState('');
 
   useEffect(() => {

@@ -14,6 +14,7 @@ export default function Office() {
   const t = useT();
   const [fichier, setFichier] = useState<File | null>(null);
   const [cible, setCible] = useState<'pdf' | 'word'>('pdf');
+  const [mode, setMode] = useState<'simple' | 'avance'>('simple');
   const [accord, setAccord] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState('');
@@ -88,7 +89,7 @@ export default function Office() {
   };
 
   const peutLancer =
-    !!fichier && !enCours && (cible === 'pdf' || (cible === 'word' && accord && etatApi === 'ok'));
+    !!fichier && !enCours && (cible === 'pdf' || (cible === 'word' && accord && etatApi === 'ok' && !!capacites?.pdfVersWord));
 
   return (
     <>
@@ -123,9 +124,26 @@ export default function Office() {
         {fichier && <ListeFichiers fichiers={[fichier]} onRetirer={() => setFichier(null)} />}
 
         {cible === 'pdf' && (
-          <Message type="succes">
-            {t('office.conversionLocale')}
-          </Message>
+          <>
+            <Message type="succes">
+              {t('office.conversionLocale')}
+            </Message>
+            <Message type="avertissement">
+              {t('office.fidelite')}
+            </Message>
+            <div className="grille-champs" style={{ marginTop: '0.6rem' }}>
+              <label className="champ">
+                <span className="champ-etiquette">{t('office.mode')}</span>
+                <select value={mode} onChange={(e) => setMode(e.target.value as 'simple' | 'avance')}>
+                  <option value="simple">{t('office.modeSimple')}</option>
+                  <option value="avance">{t('office.modeAvance')}</option>
+                </select>
+              </label>
+            </div>
+            {mode === 'avance' && (
+              <Message type="info">{t('office.fidelite')}</Message>
+            )}
+          </>
         )}
 
         {cible === 'word' && capacites && (

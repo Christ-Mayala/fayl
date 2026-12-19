@@ -1,14 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { ArrowLeft, Check, Download, Eye, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { Carte, Champ, Message } from '../composants';
 import { Resultats, type FichierResultat } from '../composants/Resultats';
 import { formatDate, nomSansExtension } from '../lib/format';
-import {
-  MODELES_CV,
+import { MODELES_CV,
+  chargerCvs,
   cvVide,
   exporterCvPdf,
-  lireCvs,
   sauvegarderCv,
   supprimerCv,
   type CvData,
@@ -37,7 +36,8 @@ const exempleCv = (modele: ModeleCv) => ({
 
 export default function Cv() {
   const t = useT();
-  const [cvs, setCvs] = useState<CvData[]>(() => lireCvs());
+  const [cvs, setCvs] = useState<CvData[]>([]);
+  useEffect(() => { chargerCvs().then(setCvs); }, []);
   const [courant, setCourant] = useState<CvData | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState('');
@@ -77,7 +77,7 @@ export default function Cv() {
     }
   };
 
-  const enregistrer = (cv: CvData | null = courant) => {
+  const enregistrer = async (cv: CvData | null = courant) => {
     if (!cv) return;
     if (!cv.nom.trim()) {
       setErreur(t('cv.nomRequisEnregistrer'));
@@ -85,7 +85,7 @@ export default function Cv() {
       return;
     }
     setErreur('');
-    setCvs(sauvegarderCv(cv));
+    setCvs(await sauvegarderCv(cv));
     setCourant({ ...cv });
     setSucces(t('cv.cvEnregistre'));
 
@@ -118,7 +118,7 @@ export default function Cv() {
       const blob = await exporterCvPdf(courant);
       setApercuExport(false);
       setResultats([{ nom: `${nomSansExtension(courant.nom)}-cv.pdf`, blob }]);
-      enregistrer(courant);
+      await enregistrer(courant);
     } catch (e) {
       setErreur((e as Error).message || t('cv.exportPdfImpossible'));
 
@@ -140,7 +140,7 @@ export default function Cv() {
             {t('cv.mesCv')}
           </button>
           <div className="cv-barre-actions">
-            <button className="btn btn-secondaire btn-petit" onClick={() => enregistrer()} type="button">
+            <button className="btn btn-secondaire btn-petit" onClick={() => { void enregistrer(); }} type="button">
               <Save size={15} />
               {t('cv.enregistrer')}
             </button>
@@ -355,7 +355,7 @@ export default function Cv() {
                   <Download size={16} />
                   {enCours ? t('cv.export') : t('cv.verifierAvantExport')}
                 </button>
-                <button className="btn btn-secondaire" onClick={() => enregistrer()} type="button">
+                <button className="btn btn-secondaire" onClick={() => { void enregistrer(); }} type="button">
                   <Save size={16} />
                   {t('cv.enregistrerSeulement')}
                 </button>
@@ -433,8 +433,8 @@ export default function Cv() {
                     </button>
                     <button
                       className="btn btn-danger btn-petit"
-                      onClick={() => {
-                        if (confirm(`${t('cv.supprimerCvConfirm')} ${cv.nom || t('cv.sansNom')} ?`)) setCvs(supprimerCv(cv.id));
+                      onClick={async () => {
+                        if (confirm(`${t('cv.supprimerCvConfirm')} ${cv.nom || t('cv.sansNom')} ?`)) setCvs(await supprimerCv(cv.id));
                       }}
                       type="button"
                     >
