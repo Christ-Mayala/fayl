@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Mail, Save, UserRound } from 'lucide-react';
+import { Download, LogOut, Mail, Save, Upload, UserRound } from 'lucide-react';
 import { Carte, Champ, Message } from '../composants';
 import { apiMajProfil } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatTaille } from '../lib/format';
-import { ajouterHistorique, effacerHistorique, lireHistorique } from '../lib/historique';
+import { effacerHistorique, importerHistorique, lireHistorique } from '../lib/historique';
+import { lireCvs } from '../outils/cv';
+import { telechargerTexte } from '../lib/format';
+import { lirePreferences } from '../lib/preferences';
 import { usePreferences, type Theme } from '../lib/preferences';
 import { useT } from '../lib/i18n';
 
@@ -17,6 +20,40 @@ export default function Preferences() {
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [tailleHistorique, setTailleHistorique] = useState(() => lireHistorique().length);
+  const [messageDonnees, setMessageDonnees] = useState('');
+  const [erreurDonnees, setErreurDonnees] = useState('');
+
+  const exporterDonnees = () => {
+    const sauvegarde = {
+      version: 1,
+      date: new Date().toISOString(),
+      cvs: lireCvs(),
+      historique: lireHistorique(),
+      preferences: lirePreferences(),
+    };
+    telechargerTexte(JSON.stringify(sauvegarde, null, 2), 'fayl-sauvegarde.json', 'application/json');
+    setMessageDonnees(t('preferences.donneesExportees'));
+    setTimeout(() => setMessageDonnees(''), 2500);
+  };
+
+  const importerDonnees = async (fichier: File) => {
+    setErreurDonnees('');
+    setMessageDonnees('');
+    try {
+      const data = JSON.parse(await fichier.text());
+      if (!data || typeof data !== 'object') throw new Error('invalid');
+      if (Array.isArray(data.cvs)) localStorage.setItem('fayl_cv', JSON.stringify(data.cvs));
+      if (Array.isArray(data.historique)) importerHistorique(data.historique);
+      if (data.preferences && typeof data.preferences === 'object') {
+        localStorage.setItem('fayl_preferences', JSON.stringify(data.preferences));
+        window.dispatchEvent(new CustomEvent('fayl:preferences'));
+      }
+      setMessageDonnees(t('preferences.donneesImportees'));
+      setTimeout(() => setMessageDonnees(''), 2500);
+    } catch {
+      setErreurDonnees(t('preferences.donneesInvalides'));
+    }
+  };
 
   useEffect(() => {
     const maj = () => setTailleHistorique(lireHistorique().length);
@@ -125,6 +162,34 @@ export default function Preferences() {
             />
           </label>
         </div>
+      </Carte>
+
+      <Carte titre={t('preferences.donneesTitre')} sousTitre={t('preferences.donneesSousTitre')}>
+        {messageDonnees && <Message type="succes">{messageDonnees}</Message>}
+        {erreurDonnees && <Message type="erreur">{erreurDonnees}</Message>}
+        <div className="compte-actions" style={{ flexWrap: 'wrap' }}>
+          <button className="btn btn-primaire" type="button" onClick={exporterDonnees}>
+            <Download size={16} />
+            {t('preferences.exporterDonnees')}
+          </button>
+          <label className="btn btn-secondaire" style={{ cursor: 'pointer' }}>
+            <Upload size={16} />
+            {t('preferences.importerDonnees')}
+            <input
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) await importerDonnees(f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        <p style={{ color: 'var(--texte-doux)', fontSize: '0.86rem', marginTop: '0.8rem' }}>
+          {t('preferences.restaurerSauvegarde')}
+        </p>
       </Carte>
 
       <Carte titre={t('preferences.historiqueLocal')} sousTitre={`${tailleHistorique} ${t('preferences.actionsEnregistrees')}`}>
